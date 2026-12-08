@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#10122a" />
+<title>Chef's Market</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="lights" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="conn" class="conn hidden" role="status">Veza prekinuta. Povezujem te ponovo…</div>
+
+<main id="app">
+  <!-- POČETNA -->
+  <section id="home-screen" class="screen home">
+    <div class="home-copy">
+      <h1 class="wordmark">Chef's<br>Market</h1>
+      <p class="lede">Noćna pijaca, deset namirnica i tri gladna kuhara. Biraj naizmjenično, riskiraj tajnu gajbu i složi jelo koje nosi najviše bodova.</p>
+      <div class="name-row">
+        <label for="player-name">Tvoje ime</label>
+        <input id="player-name" maxlength="18" placeholder="Npr. Chef Luka" autocomplete="nickname" />
+      </div>
+      <div class="hero-actions">
+        <button id="create-btn" class="btn btn-primary">Otvori tezgu</button>
+        <button id="join-toggle" class="btn btn-ghost">Imam kod sobe</button>
+      </div>
+      <div id="join-form" class="join-form hidden">
+        <input id="room-code-input" maxlength="6" placeholder="KOD" autocomplete="off" aria-label="Kod sobe" />
+        <button id="join-btn" class="btn btn-primary">Uđi</button>
+      </div>
+      <button id="rules-open" class="link-btn">Kako se igra</button>
+    </div>
+    <div class="home-art" aria-hidden="true">
+      <div class="stall">
+        <div class="awning"></div>
+        <div class="stall-shelf">
+          <div class="mini-tile" style="--c:#ff8a3d;--r:-4deg">🥕<b>7</b></div>
+          <div class="mini-tile" style="--c:#f2c94c;--r:3deg">🧀<b>4</b></div>
+          <div class="crate big"><span>?</span></div>
+          <div class="mini-tile" style="--c:#e0575b;--r:-2deg">🥩<b>9</b></div>
+          <div class="mini-tile" style="--c:#5bb5d6;--r:4deg">🐟<b>2</b></div>
+        </div>
+        <div class="counter-top"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOBI -->
+  <section id="lobby-screen" class="screen hidden">
+    <header class="bar"><div class="mini-brand">Chef's Market</div>
+      <button class="room-chip" id="copy-code" title="Kopiraj kod">Soba <strong id="lobby-code">——</strong><span>kopiraj</span></button></header>
+    <div class="lobby">
+      <div>
+        <h2 class="h2">Okupljanje kuhara</h2>
+        <p class="muted">Podijeli kod sobe. Kad su barem dvojica spremna, host otvara pijacu.</p>
+        <div class="player-list" id="player-list"></div>
+        <div class="lobby-actions"><button id="ready-btn" class="btn btn-ghost">Spreman sam</button><button id="start-btn" class="btn btn-primary hidden">Otvori pijacu</button></div>
+        <p id="lobby-hint" class="hint"></p>
+      </div>
+      <aside class="lobby-aside">
+        <h3>Svaka runda: 10 namirnica</h3>
+        <div class="aside-row"><div class="mini-tile" style="--c:#ff8a3d">🥕<b>6</b></div><div class="mini-tile" style="--c:#f2c94c">🧀<b>5</b></div><div class="mini-tile" style="--c:#5bb5d6">🐟<b>4</b></div></div>
+        <p>Šest je otkriveno. Četiri leže u zatvorenim gajbama: dvije od njih su najvrjednije na stolu, a dvije najjeftinije. Pamet ili sreća?</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- IGRA -->
+  <section id="game-screen" class="screen hidden">
+    <header class="bar game-bar">
+      <div class="mini-brand">Chef's Market</div>
+      <div class="round-track" id="round-track" aria-label="Runde"></div>
+      <div class="bar-right"><div id="clock" class="clock hidden"><svg viewBox="0 0 44 44"><circle class="clock-bg" cx="22" cy="22" r="19"/><circle id="clock-ring" class="clock-ring" cx="22" cy="22" r="19"/></svg><b id="clock-num">30</b></div><span class="room-code">Soba <b id="game-room-code"></b></span></div>
+    </header>
+
+    <div class="turn" id="turn"><div><h2 id="phase-title" class="h2s">Pijaca je otvorena</h2><p id="phase-subtitle" class="muted"></p></div><div id="turn-badge" class="turn-badge"></div></div>
+
+    <div id="draft-area" class="draft">
+      <section class="stall-panel">
+        <div class="awning slim"></div>
+        <div class="stall-body">
+          <div id="market-grid" class="market-grid"></div>
+          <div id="risk-scale" class="risk"></div>
+        </div>
+        <div class="counter-top"></div>
+      </section>
+      <aside class="side">
+        <div class="panel"><h3 class="ph">Redoslijed izbora</h3><div id="draft-queue" class="queue"></div><div id="taken-list" class="taken"></div></div>
+        <div class="panel"><h3 class="ph">Tvoji recepti</h3><div id="my-recipes-mini"></div></div>
+      </aside>
+    </div>
+
+    <div id="placement-area" class="placement hidden">
+      <section>
+        <div class="section-title"><h3>Tvoj meni</h3><span id="place-hint" class="muted">Dodirni namirnicu, pa recept. Ili je prevuci.</span></div>
+        <div id="recipe-grid" class="recipe-grid"></div>
+      </section>
+      <aside class="side">
+        <div class="panel inv" id="inventory-panel"><div class="section-title"><h3 class="ph">Inventar</h3><span id="inventory-count" class="count">0</span></div><div id="inventory-list" class="inventory-list"></div>
+          <button id="lock-btn" class="btn btn-primary full">Gotov sam</button></div>
+      </aside>
+    </div>
+
+    <div id="opponents" class="opponents"></div>
+  </section>
+
+  <!-- REZULTATI -->
+  <section id="results-screen" class="screen hidden">
+    <div class="results-head"><h2 class="wordmark small">Završna<br>večera</h2><div id="winner-card" class="winner-card"></div></div>
+    <div id="leaderboard" class="leaderboard"></div>
+    <div class="results-actions"><button id="back-home" class="btn btn-primary">Nova partija</button></div>
+  </section>
+</main>
+
+<div id="reveal" class="reveal hidden" aria-live="polite"><div class="reveal-card"><div class="reveal-inner"><div class="reveal-face reveal-back"><div class="crate big"><span>?</span></div></div><div class="reveal-face reveal-front" id="reveal-front"></div></div><p id="reveal-text"></p></div></div>
+
+<div id="rules-modal" class="modal hidden"><div class="modal-backdrop"></div><div class="modal-card">
+  <button class="modal-close" id="rules-close" aria-label="Zatvori">×</button>
+  <h2 class="h2s">Kako se igra</h2>
+  <ol class="rules">
+    <li><b>Biraj s pijace.</b> Svaka runda ima 10 namirnica i svi ih na kraju razdijele. Redoslijed ide po snake draftu.</li>
+    <li><b>Tajne gajbe.</b> Šest namirnica je otkriveno, četiri su sakrivene. Sakrivene su uvijek dvije najvrjednije i dvije najjeftinije. Ne znaš koja je koja, dok je ne otvoriš.</li>
+    <li><b>Složi recepte.</b> Nakon drafta imaš 30 sekundi da namirnice rasporediš u svoja tri recepta.</li>
+    <li><b>Bodovi.</b> Svaka namirnica u receptu nosi svoju vrijednost. Završen recept: +15 (tri vrste) ili +20 (četiri vrste). Tri ili više iste vrste u receptu: +15 po vrsti.</li>
+    <li><b>Inventar boli.</b> Sve što ti ostane neraspoređeno oduzima bodove jednake vrijednosti. Igra traje šest rundi.</li>
+  </ol>
+  <button id="rules-got-it" class="btn btn-primary full">Razumijem</button>
+</div></div>
+<div id="toast" class="toast"></div>
+<script src="/socket.io/socket.io.js"></script><script src="client.js"></script>
+</body>
+</html>
