@@ -102,7 +102,6 @@ input:focus{border-color:var(--lantern);box-shadow:0 0 0 4px #ffb34726}
 .slot.pickable:active{transform:translateY(-2px)}
 .slot.dim{opacity:.55;filter:saturate(.6)}
 .tile{position:absolute;inset:0;border-radius:16px;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 80%,#000));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:inset 0 -7px 0 #0003,inset 0 2px 0 #fff5,0 10px 22px #0006;color:#1a0f08}
-.tile .em{font-size:clamp(34px,5vw,54px);filter:drop-shadow(0 4px 0 #0003)}
 .tile .nm{font:700 13px var(--display);letter-spacing:.01em}
 .coin{position:absolute;top:-9px;right:-9px;min-width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 18px var(--display);background:var(--night);color:var(--cream);border:3px solid var(--lantern);box-shadow:0 4px 10px #0007}
 .coin.hi{background:var(--lantern);color:#2b1400;border-color:#fff3dc}
@@ -189,7 +188,7 @@ input:focus{border-color:var(--lantern);box-shadow:0 0 0 4px #ffb34726}
 .reveal-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;display:grid;place-items:center}
 .reveal-back .crate{width:100%;height:100%;animation:none;border-radius:20px}
 .reveal-front{transform:rotateY(180deg);flex-direction:column;gap:8px;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));color:#1a0f08;box-shadow:0 0 70px color-mix(in srgb,var(--c) 70%,transparent),inset 0 -10px 0 #0003;align-content:center}
-.reveal-front .em{font-size:84px}.reveal-front .big{font:800 60px var(--display);line-height:1}
+.reveal-front .big-img{width:62%;height:auto;filter:drop-shadow(0 6px 4px #0004)}.reveal-front .big{font:800 60px var(--display);line-height:1}
 .reveal-text{font:800 26px var(--display)}
 .reveal p{font:800 26px var(--display);margin:0;animation:fade .4s 1s backwards}.reveal p small{display:block;font:600 15px var(--body);color:var(--mist);margin-top:4px}
 
@@ -230,19 +229,12 @@ input:focus{border-color:var(--lantern);box-shadow:0 0 0 4px #ffb34726}
 .toast.show{opacity:1;transform:translate(-50%,0)}.toast.error{background:var(--chili);color:#fff}
 .conn{position:fixed;top:50px;left:50%;transform:translateX(-50%);background:var(--chili);color:#fff;padding:9px 18px;border-radius:99px;font-weight:700;z-index:90;font-size:14px}
 
-/* specijalni kuhari */
-.chefs-bar{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 20px}
-.chef{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#3a2a6e,var(--panel));border:1.5px solid #ffb34755;border-radius:16px;padding:10px 14px;min-width:0}
-.chef-em{font-size:30px;line-height:1}
-.chef-txt{flex:1;min-width:0}.chef-txt strong{font:800 15px var(--display);display:block;letter-spacing:-.01em}
-.chef-txt small{display:block;color:#d9d3f0;font-size:12.5px;line-height:1.3;font-weight:500}
-.chef-pts{font:800 22px var(--display);color:var(--jade)}.chef-pts.zero{color:var(--mist)}
 /* namirnice iste vrste stoje zajedno */
 .grp{display:inline-flex;flex-wrap:wrap;gap:8px;padding:6px 8px;border-radius:14px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
 .inventory-list{gap:8px}
 .tok,.slot{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
-.leader-top{grid-template-columns:44px 1fr repeat(5,auto)}
+.leader-top{grid-template-columns:44px 1fr repeat(6,auto)}
 body{min-height:100dvh}
 @media (hover:none){.slot.pickable:hover,.tok:hover,.btn-primary:hover{transform:none}.slot.mystery.pickable:hover .crate{animation:none}}
 
@@ -270,11 +262,9 @@ body{min-height:100dvh}
   .bar{margin-bottom:12px}.game-bar{flex-wrap:nowrap}.game-bar .mini-brand{display:none}.round-track{gap:5px}.round-step{width:28px;height:28px;font-size:12px}.room-code{display:none}
   .clock{width:40px;height:40px}.clock b{font-size:14px}
   .turn{margin:2px 0 12px;gap:8px}.h2s{font-size:22px}.turn .muted{font-size:13px;line-height:1.35}.turn-badge{font-size:13px;padding:8px 14px}
-  .chefs-bar{gap:8px;margin-bottom:12px}.chef{padding:8px 10px;gap:8px;border-radius:14px;align-items:flex-start}
-  .chef-em{font-size:24px}.chef-txt strong{font-size:13px}.chef-txt small{font-size:11px}.chef-pts{font-size:17px}
   .draft{gap:14px}.stall-body{padding:26px 8px 12px}.awning.slim{height:16px}
   .market-grid{grid-template-columns:repeat(5,1fr);gap:8px}
-  .tile{border-radius:11px;gap:2px}.tile .em{font-size:25px}.tile .nm{font-size:9.5px}
+  .tile{border-radius:11px}.tile .nm{font-size:9.5px;padding:3px 0 4px}
   .coin{min-width:24px;height:24px;top:-6px;right:-6px;font-size:12px;border-width:2px}
   .slot{border-radius:11px}.slot .crate{border-radius:11px}.slot .crate span{font-size:26px}.slot .tag{display:none}
   .risk{margin-top:18px;padding:12px}.risk-title{font-size:12.5px}.risk-legend{margin-top:26px;gap:10px;font-size:11.5px}
@@ -285,10 +275,246 @@ body{min-height:100dvh}
   .grp{gap:6px;padding:5px 6px}.drop{gap:6px;min-height:50px}
   .tok{width:44px;height:52px;font-size:22px;border-radius:10px}.tok b{min-width:21px;height:21px;font-size:11px;right:-5px;top:-5px}
   .opponents{grid-template-columns:1fr;gap:10px;margin-top:18px}.opp{padding:12px}
-  .reveal-inner{width:150px;height:200px}.reveal-front .em{font-size:64px}.reveal-front .big{font-size:46px}.reveal p{font-size:21px}
+  .reveal-inner{width:150px;height:200px}.reveal-front .big{font-size:46px}.reveal p{font-size:21px}
   .modal{padding:12px}.modal-card{padding:22px 18px;border-radius:20px;max-height:88dvh}
   .results-head{gap:30px}.winner-card{padding:20px 22px}.leader{padding:14px}.leader-name{font-size:17px}.stat.total{font-size:24px}.brow{flex-direction:column;gap:4px}.brow .pts{text-align:left}
   .player-row{padding:12px}.lobby{margin-top:14px;gap:22px}.lobby-aside{padding:20px}.lobby-actions .btn{flex:1}
   .room-chip strong{font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* =====================================================================
+   v4: slike namirnica i kuhara, Michelinov dvoboj
+   ===================================================================== */
+:root{--gold:#ffcf5a;--gold2:#ffb62e;--wine:#4a1330;--wine2:#2a1236}
+
+/* --- slike namirnica --- */
+.ing{display:block;object-fit:contain;-webkit-user-drag:none;user-select:none}
+.ing.mini{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.3em}
+.ing.mini-lg{width:44px;height:44px}
+.need{align-items:center}
+.need .ing.mini{width:18px;height:18px;margin:-2px 0}
+.chip .ing.mini{width:20px;height:20px}
+.rx{display:inline-flex;align-items:center;gap:2px;margin-left:4px;color:var(--cream);font-weight:700}
+.rx .ing.mini{width:20px;height:20px}
+
+/* tržnica: kartica kao "ručno oslikana" tezga */
+.tile{background:linear-gradient(165deg,#fffaf0,#f4e2bd);gap:0;justify-content:flex-end;overflow:hidden;color:#2b1400;
+  box-shadow:inset 0 -3px 0 #0002,inset 0 2px 0 #fff9,0 10px 22px #0006}
+.tile::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 42%,transparent),transparent 70%)}
+.tile-art{position:relative;flex:1;min-height:0;width:100%;display:grid;place-items:center;padding:14% 10% 2%}
+.tile-art img{width:100%;height:100%;filter:drop-shadow(0 5px 4px #0003);transition:transform .25s cubic-bezier(.2,1.5,.4,1)}
+.slot.pickable:hover .tile-art img{transform:scale(1.1) rotate(-4deg)}
+.tile .nm{position:relative;width:100%;text-align:center;padding:5px 0 7px;background:var(--c);color:#1a0f08;font:800 13px var(--display);box-shadow:inset 0 2px 0 #fff4}
+.reveal-front{background:linear-gradient(165deg,#fffaf0,color-mix(in srgb,var(--c) 40%,#f4e2bd))}
+
+/* tokeni (inventar, recepti, dvoboj) */
+.tok{background:linear-gradient(165deg,#fffaf0,#f1dcb2);box-shadow:inset 0 -5px 0 var(--c),0 6px 12px #0005;width:56px;height:62px}
+.tok .ing{width:80%;height:80%;pointer-events:none;filter:drop-shadow(0 3px 2px #0003);margin-bottom:4px}
+.tok:disabled{cursor:default;opacity:1}
+.mini-tile{background:linear-gradient(165deg,#fffaf0,#f1dcb2);box-shadow:inset 0 -5px 0 var(--c),0 8px 16px #0005}
+.mini-tile img{width:80%;height:80%;object-fit:contain;margin-bottom:4px;filter:drop-shadow(0 3px 2px #0003)}
+
+/* --- početna: kuhari viire iza tezge --- */
+.stall-chefs{position:relative;z-index:0;display:flex;justify-content:center;align-items:flex-end;padding:46px 14px 0;margin-bottom:-54px}
+.stall-chefs img{width:31%;max-width:138px;transform:rotate(var(--r,0deg));margin:0 -1%;
+  filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 8px 10px #0007)}
+.stall-chefs img.mid{width:36%;max-width:158px;position:relative;z-index:1;margin-bottom:6px}
+.stall-shelf{position:relative;z-index:1;padding:0 18px 26px}
+.aside-duel{display:flex;gap:12px;align-items:center;margin-top:20px;padding:14px;border-radius:16px;background:linear-gradient(135deg,#5a1a3a88,#ffffff0a);border:1px solid #ffcf5a44}
+.aside-duel p{font-size:14px}.aside-duel b{color:#ffe2a0}.aside-duel .mstar{width:38px;height:38px}
+
+/* --- Michelinova zvjezdica --- */
+.mstar{width:18px;height:18px;flex:none;color:#ffffff2e;transition:color .3s,filter .3s}
+.mstar.on{color:var(--gold);filter:drop-shadow(0 0 5px #ffb34780)}
+.mstar.lg{width:24px;height:24px}.mstar.xl{width:36px;height:36px}
+
+/* --- rundе s dvobojem u traci rundi --- */
+.round-step.has-duel{position:relative;box-shadow:inset 0 0 0 1.5px #ffcf5a88}
+.round-step.has-duel::before{content:"★";position:absolute;top:-10px;right:-5px;font-size:12px;color:var(--gold);text-shadow:0 1px 0 #0008}
+.round-step.has-duel.active{box-shadow:0 0 0 5px #ffb34733}
+
+/* --- tajni kuhari kao sličice u gornjoj traci --- */
+.bar-left{display:flex;align-items:center;gap:12px;position:relative;min-width:0}
+.stickers{display:flex;align-items:center;gap:0;margin:-8px 0}
+.sticker{position:relative;width:64px;height:64px;padding:0;border:0;background:none;transform:rotate(var(--r,-4deg));transition:transform .25s cubic-bezier(.2,1.5,.4,1)}
+.sticker+.sticker{margin-left:-8px}
+.sticker:hover,.sticker:focus-visible{transform:rotate(0) scale(1.14) translateY(-3px);z-index:2}
+.sticker img{width:100%;height:100%;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 6px #0007)}
+.sticker-pts{position:absolute;right:-4px;bottom:0;min-width:26px;height:22px;padding:0 6px;border-radius:99px;display:grid;place-items:center;
+  font:800 12px var(--display);background:var(--jade);color:#04281c;border:2px solid var(--night);box-shadow:0 2px 6px #0006}
+.sticker-pts.zero{background:#4a4780;color:#cfcbef}
+.sticker.bump{animation:bump .7s cubic-bezier(.2,1.8,.4,1)}
+@keyframes bump{30%{transform:rotate(var(--r)) scale(1.28)}}
+.sticker.hello{animation:hello 1.4s ease-in-out 3}
+@keyframes hello{0%,100%{transform:rotate(var(--r))}25%{transform:rotate(calc(var(--r) - 9deg)) translateY(-4px)}60%{transform:rotate(calc(var(--r) + 9deg))}}
+.sticker-label{margin-left:10px;font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--mist);white-space:nowrap}
+.chef-pop{position:absolute;left:0;top:calc(100% + 14px);z-index:45;width:min(390px,calc(100vw - 24px));padding:14px 16px 12px;border-radius:18px;
+  background:linear-gradient(160deg,#2e2566,var(--panel));border:1.5px solid #ffb34766;box-shadow:var(--sh);animation:popin .22s cubic-bezier(.2,1.4,.4,1)}
+@keyframes popin{from{opacity:0;transform:translateY(-8px) scale(.96)}}
+.chef-pop::before{content:"";position:absolute;left:34px;top:-8px;width:14px;height:14px;background:#2e2566;border-left:1.5px solid #ffb34766;border-top:1.5px solid #ffb34766;transform:rotate(45deg)}
+.cp-title{font:800 14px var(--display);color:var(--lantern);margin-bottom:4px}
+.cp-row{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.cp-row img{width:54px;height:54px;flex:none;object-fit:contain;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
+.cp-row div{flex:1;min-width:0}.cp-row strong{display:block;font:800 15px var(--display)}.cp-row small{display:block;color:#d9d3f0;font-size:12.5px;line-height:1.3}
+.cp-row b{font:800 20px var(--display);color:var(--jade)}.cp-row b.zero{color:var(--mist)}
+.cp-note{margin:6px 0 0;color:var(--mist);font-size:12px}
+
+/* --- Michelin traka --- */
+.michelin-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:8px 12px;border-radius:16px;
+  background:linear-gradient(90deg,#4a133099,#1d1c45);border:1px solid #ffcf5a2e}
+.mich-label{display:flex;align-items:center;gap:8px;padding-right:12px;border-right:1px solid var(--line)}
+.mich-label b{display:block;font:800 14px var(--display);color:#ffe2a0;line-height:1.1}.mich-label small{display:block;color:var(--mist);font-size:11.5px;line-height:1.2}
+.mich-p{display:flex;align-items:center;gap:8px;padding:5px 11px;border-radius:99px;background:#ffffff0c;font:700 13px var(--display);min-width:0}
+.mich-p .dot{width:9px;height:9px;border-radius:50%;background:var(--k);flex:none}
+.mich-p.you{background:#ffffff16;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--k) 70%,transparent)}
+.mich-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.mich-stars{display:flex;gap:2px}
+.mich-st{font:700 11px var(--body);padding:2px 8px;border-radius:99px;background:#ffffff12;color:var(--mist)}.mich-st.ok{background:#3be0a826;color:var(--jade)}
+
+/* --- zona dvoboja (ispod tri recepta) --- */
+.duel{margin-top:18px;position:relative;overflow:hidden;border-radius:22px;padding:16px 18px 18px;border:1.5px solid #ffcf5a88;
+  background:radial-gradient(520px 200px at 90% -30%,#ffcf5a26,transparent 62%),linear-gradient(160deg,var(--wine),var(--wine2) 58%,#1d1c45);
+  box-shadow:0 0 0 4px #ffcf5a12,var(--sh);animation:duelin .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes duelin{from{opacity:0;transform:translateY(14px)}}
+.duel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.duel-title{display:flex;gap:12px;align-items:center;min-width:0}
+.duel-title h3{font:800 21px var(--display);letter-spacing:-.02em;color:#ffe2a0}
+.duel-title small{display:block;color:#d9c7e8;font-size:13px;line-height:1.3}
+.duel-stars{display:flex;gap:4px}.duel-stars .mstar{width:26px;height:26px}
+.duel-body{display:grid;grid-template-columns:1fr 232px;gap:16px;align-items:stretch}
+.duel-slot{min-height:138px;display:grid;place-items:center;padding:12px;border-radius:18px;border:2px dashed #ffcf5a66;background:#0d0e2466;transition:border-color .2s,background .2s,box-shadow .2s}
+.duel-slot.target{border:2px solid var(--gold);box-shadow:0 0 0 4px #ffcf5a26;cursor:pointer;animation:glowtarget 1.4s ease-in-out infinite}
+@keyframes glowtarget{50%{box-shadow:0 0 0 8px #ffcf5a12}}
+.duel-slot.drag-over{background:#ffcf5a22;border-color:var(--gold)}
+.duel-slot.filled{border:2px solid var(--gold);background:linear-gradient(160deg,#ffcf5a1c,#0d0e2466)}
+.duel-slot.locked{border-color:var(--jade);background:linear-gradient(160deg,#3be0a81c,#0d0e2466)}
+.duel-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#cdbfe0;font-size:14px;max-width:270px}
+.duel-plus{width:40px;height:40px;border-radius:50%;border:2px dashed #ffcf5a99;display:grid;place-items:center;font:800 24px var(--display);color:var(--gold)}
+.duel-card{display:flex;align-items:center;gap:16px;min-width:0}
+.duel-card .tok{width:86px;height:98px;flex:none;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.duel-card .tok b{min-width:30px;height:30px;font-size:15px}
+.duel-card .tok.tok-locked::after{content:"🔒";position:absolute;left:-8px;bottom:-8px;font-size:17px;width:30px;height:30px;border-radius:50%;background:var(--jade);display:grid;place-items:center}
+.duel-info strong{display:block;font:800 20px var(--display)}.duel-info small{display:block;color:#d9c7e8;font-size:13.5px;line-height:1.35}
+.duel-side{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.duel-rules{margin:0;padding-left:18px;font-size:13px;line-height:1.45;color:#e7dcf3}.duel-rules b{color:#ffe2a0;font-family:var(--display)}
+.duel-status{margin:0;font-size:12.5px;color:#cdbfe0;line-height:1.35}
+.btn-michelin{background:linear-gradient(180deg,#ffe08a,var(--gold2));color:#3a1800;box-shadow:0 6px 0 #a8660c,0 14px 30px #ffb62e40}
+.btn-michelin:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 0 #a8660c,0 18px 34px #ffb62e55}
+.btn-michelin:disabled{filter:grayscale(.75) brightness(.6);box-shadow:none;cursor:not-allowed}
+.btn.warn{background:linear-gradient(180deg,#ff9a90,var(--chili));color:#fff;box-shadow:0 6px 0 #a02a20}
+.placement.frozen .recipe-grid,.placement.frozen .side{pointer-events:none;opacity:.6;transition:opacity .4s}
+.opp-inv{display:flex;justify-content:space-between;align-items:center}.opp-stars{display:flex;gap:2px}.opp-stars .mstar{width:15px;height:15px}
+.opp-duel{display:flex;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--mist)}
+.opp-duel.ok{color:var(--jade)}.opp-duel .mstar{width:15px;height:15px}
+
+/* --- istovremeno otkrivanje dvoboja --- */
+.duel-reveal{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:18px 14px;overflow-y:auto;cursor:pointer;
+  background:radial-gradient(900px 560px at 50% 38%,#6a1f44d9,#07081cf5 72%);backdrop-filter:blur(5px);animation:fade .3s}
+.dr-card{width:min(800px,100%);text-align:center}
+.dr-title{display:grid;justify-items:center;gap:3px;margin-bottom:34px}
+.dr-title h2{font:800 clamp(26px,5.4vw,42px)/1 var(--display);letter-spacing:-.03em;color:#ffe2a0}
+.dr-title small{color:#d9c7e8;font-weight:600}
+.dr-title .mstar{animation:sway 3s ease-in-out infinite}
+.dr-row{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3vw,30px)}
+.dr-player{position:relative;width:clamp(92px,26vw,190px)}
+.dr-name{font:800 clamp(13px,3.4vw,17px) var(--display);color:var(--k);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-flip{perspective:900px;aspect-ratio:3/4}
+.dr-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:flip 1s .8s cubic-bezier(.3,1.3,.5,1) forwards}
+.dr-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px}
+.dr-back{background:linear-gradient(160deg,#5a1a3a,#2a1236);border:2px solid #ffcf5a88;box-shadow:inset 0 0 0 6px #ffcf5a14,0 14px 30px #0009}
+.dr-back .mstar{width:46%;height:auto;color:var(--gold);filter:drop-shadow(0 0 12px #ffb34780);animation:sway 2.4s ease-in-out infinite}
+.dr-front{transform:rotateY(180deg);color:#1a0f08;background:linear-gradient(165deg,#fffaf0,color-mix(in srgb,var(--c) 38%,#f4e2bd));box-shadow:0 14px 30px #0009,inset 0 -8px 0 var(--c)}
+.dr-front .ing{width:72%;height:auto;aspect-ratio:1;filter:drop-shadow(0 6px 4px #0003)}
+.dr-val{font:800 clamp(34px,9vw,60px)/1 var(--display)}
+.dr-nm{font:700 clamp(11px,2.6vw,14px) var(--display);opacity:.8}
+.dr-none{font:800 56px var(--display);opacity:.4}
+.dr-badge{position:absolute;right:-14px;top:18px;display:flex;flex-direction:column;align-items:center;font:800 15px var(--display);color:#3a1800;
+  width:68px;height:68px;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b8,var(--gold2));box-shadow:0 0 0 4px #fff3dc,0 10px 30px #ffb62ecc;opacity:0;pointer-events:none}
+.dr-badge .mstar{color:#3a1800;filter:none;width:26px;height:26px;margin-bottom:-2px}
+.dr-player.win{animation:drwin .8s 2s both cubic-bezier(.2,1.6,.4,1)}
+@keyframes drwin{to{transform:translateY(-14px) scale(1.07)}}
+.dr-player.win .dr-front{animation:drglow .7s 2s both}
+@keyframes drglow{to{box-shadow:0 0 0 4px var(--gold),0 0 70px #ffcf5ae0,inset 0 -8px 0 var(--c)}}
+.dr-player.win .dr-badge{animation:badgein .7s 2.15s both cubic-bezier(.2,1.8,.4,1)}
+@keyframes badgein{from{opacity:0;transform:scale(2.6) rotate(-30deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.dr-player.lose{animation:drlose .6s 2s both}
+@keyframes drlose{to{opacity:.45;filter:saturate(.4);transform:scale(.92)}}
+.dr-player.draw{animation:drdraw .6s 2s both}
+@keyframes drdraw{to{opacity:.72;transform:scale(.96)}}
+.dr-banner{display:inline-block;margin-top:20px;padding:8px 20px;border-radius:99px;background:linear-gradient(180deg,#ffe08a,var(--gold2));color:#3a1800;font:800 clamp(18px,4vw,24px) var(--display);
+  box-shadow:0 8px 30px #ffb62e66;animation:bannerin .6s 1.7s backwards cubic-bezier(.2,1.8,.4,1)}
+.dr-banner b{font-size:1.15em}
+@keyframes bannerin{from{opacity:0;transform:scale(.3) rotate(-8deg)}}
+.dr-verdict{font:800 clamp(21px,5vw,32px)/1.12 var(--display);letter-spacing:-.02em;margin:20px 0 4px;animation:fade .5s 2.1s backwards}
+.dr-verdict small{display:block;margin-top:6px;font:600 15px/1.4 var(--body);letter-spacing:0;color:#d9c7e8}
+.dr-card.has-winner .dr-verdict{color:#ffe2a0}
+.dr-card.auto .dr-verdict{color:var(--gold);text-shadow:0 0 30px #ffb62e}
+.dr-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;margin-top:18px;animation:fade .5s 2.4s backwards}
+.dr-tally{display:inline-flex;gap:7px;align-items:center;font:700 14px var(--display)}.dr-tally i{width:9px;height:9px;border-radius:50%;background:var(--k)}.dr-tally .mstar{width:16px;height:16px}
+
+/* --- rezultati --- */
+.leader.auto{border-color:var(--gold);background:linear-gradient(135deg,#4a133099,var(--panel));box-shadow:0 0 0 3px #ffcf5a22}
+.leader-chefs{display:flex;gap:2px;margin-top:6px}
+.mini-sticker{width:42px;height:42px;display:block}.mini-sticker+.mini-sticker{margin-left:-6px}
+.mini-sticker img,.mini-chef{width:100%;height:100%;object-fit:contain;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 4px #0006)}
+.brow-chef{display:flex;align-items:center;gap:8px}.mini-chef{width:34px;height:34px;flex:none}
+.stat.michelin .stat-stars{display:flex;gap:1px;justify-content:flex-end;margin-bottom:2px}.stat.michelin .mstar{width:13px;height:13px}
+.duel-history{margin-top:34px}
+.dh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:14px}
+.dh-card{padding:14px 16px;border-radius:18px;background:linear-gradient(160deg,#4a133077,var(--panel));border:1px solid #ffcf5a33}
+.dh-head{display:flex;justify-content:space-between;align-items:center;font:800 15px var(--display);color:#ffe2a0;margin-bottom:10px}
+.dh-tag{font:700 11px var(--display);padding:2px 9px;border-radius:99px;background:var(--gold);color:#3a1800}
+.dh-row{display:flex;align-items:center;justify-content:center;gap:10px}
+.dh-e{display:flex;flex-direction:column;align-items:center;min-width:56px;padding:6px 8px;border-radius:12px;background:#ffffff0a}
+.dh-e b{font:800 17px var(--display)}.dh-e small{color:var(--mist);font-size:11.5px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh-e.win{background:#ffcf5a22;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.dh-vs{color:var(--mist);font-size:12px;font-weight:700}
+.dh-res{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:10px;font:700 13px var(--display);color:#d9d3f0}
+
+@media (max-width:900px){
+  .duel-body{grid-template-columns:1fr}
+  .duel-side{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:12px}
+  .duel-side .btn{grid-column:1/-1;order:3}
+  .duel-status{grid-column:1/-1;order:4}
+  .sticker-label{display:none}
+  .stall-chefs{padding-top:34px}
+}
+@media (max-width:560px){
+  .bar-left{gap:0}
+  .stickers{margin:-6px 0}
+  .sticker{width:46px;height:46px}.sticker+.sticker{margin-left:-6px}
+  .sticker-pts{min-width:22px;height:18px;font-size:10.5px;padding:0 4px;right:-5px;bottom:-1px}
+  .chef-pop{top:calc(100% + 10px)}
+  .round-step.has-duel::before{font-size:10px;top:-8px;right:-4px}
+  .michelin-bar{gap:6px;padding:6px 8px;margin-bottom:10px;border-radius:14px}
+  .mich-label{padding-right:8px;gap:6px}.mich-label small{display:none}.mich-label .mstar{width:20px;height:20px}
+  .mich-p{padding:4px 8px;gap:6px;font-size:12px}.mich-name{max-width:64px}.mich-stars .mstar{width:14px;height:14px}
+  .mich-st{display:none}
+  .tok{width:46px;height:54px}
+  .tile-art{padding:12% 8% 2%}
+  .ing.mini-lg{width:36px;height:36px}
+  .duel{padding:12px;border-radius:18px;margin-top:12px}
+  .duel-head{margin-bottom:10px}.duel-title{gap:8px}.duel-title h3{font-size:17px}.duel-title small{font-size:11.5px}.duel-stars .mstar{width:21px;height:21px}
+  .duel-slot{min-height:100px;padding:8px}
+  .duel-card{gap:12px}.duel-card .tok{width:66px;height:76px}.duel-info strong{font-size:17px}.duel-info small{font-size:12.5px}
+  .duel-side{grid-template-columns:1fr}.duel-rules{font-size:12px}
+  .dr-card{padding-top:4px}.dr-title{margin-bottom:26px}
+  .dr-back .mstar{width:52%}
+  .dr-badge{width:52px;height:52px;right:-10px;top:14px;font-size:12px}.dr-badge .mstar{width:20px;height:20px}
+  .mini-sticker{width:34px;height:34px}
+  .leader-chefs{margin-top:4px}
+}
+
+/* kompaktniji recepti: prazan red bonusa ne zauzima mjesto */
+.bonus:empty{display:none}
+.recipe{padding:14px 18px}
+.drop{min-height:50px}
+@media (min-width:901px){
+  .placement .side{position:sticky;top:14px;align-self:start;max-height:calc(100dvh - 28px)}
+  .placement .panel.inv{max-height:calc(100dvh - 28px);overflow-y:auto}
+}
+
+#duel-quick{margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
+#duel-quick .mstar{color:#3a1800;filter:none;width:20px;height:20px}

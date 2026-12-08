@@ -32,3 +32,20 @@ Multiplayer kuharska igra za 2–3 igrača (HTML, CSS, vanilla JS, Node.js, Expr
 - 6 rundi, 10 namirnica po rundi (60 jedinstvenih figurica, 6 vrsta, vrijednosti 1–10).
 - Završen recept: +15 (3 vrste) ili +20 (4 vrste). Tri ili više iste vrste u receptu: +15 po vrsti.
 - Neraspoređene namirnice oduzimaju bodove jednake vrijednosti. Neriješeno odlučuje prioritet iz šeste runde.
+
+
+## v4: slike i Michelinov dvoboj
+
+**Slike.** Namirnice (`public/assets/ingredients/<vrsta>.png`) i kuhari (`public/assets/chefs/<id>.png`) su povezani u igru. Kuhari su male sličice u gornjoj traci i ne zauzimaju mjesto; dodir otvara popover s opisom i bodovima. Nova slika se dodaje tako da se zamijeni PNG istog imena.
+
+**Michelinov dvoboj (runde 4, 5 i 6).**
+- Ispod tri recepta svaki igrač ima zonu dvoboja. Namirnica se odabere iz inventara (dodir, prevlačenje ili dugme „U dvoboj“) i zaključa dugmetom „Zaključaj namirnicu“.
+- Izbori su tajni (server ih ne šalje protivnicima). Na kraju runde se svi otkrivaju istovremeno, a server računa pobjednika.
+- Veća vrijednost pobjeđuje, ali **1 ruši 10**. Isti iznosi se poništavaju.
+- Zvjezdicu dobija samo igrač koji strogo pobijedi **sve** protivnike, pa ciklus od trojice (npr. 1 > 10 > 9 > 1) ne daje ništa.
+- Ko ne postavi namirnicu, gubi taj dvoboj (ako niko ne postavi, nema pobjednika).
+- Postavljena namirnica se troši zauvijek. Ne vraća se u inventar niti u recepte.
+- Bodovi: 1 zvjezdica +25, 2 zvjezdice +50, **3 zvjezdice = automatska pobjeda**.
+- Izbor koji je odabran, ali nezaključan kad se pritisne „Gotov sam“ ili istekne vrijeme, zaključava se automatski. Runde s dvobojem imaju 45 s za raspoređivanje.
+
+Pravila su u `scoring.js` (`duelCompare`, `resolveDuel`) i pokrivena testovima: `npm test`.

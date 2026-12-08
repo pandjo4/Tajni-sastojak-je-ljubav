@@ -10,6 +10,13 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<!-- Michelinova zvjezdica (četiri latice), koristi se svuda kao <use href="#mstar"> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="mstar" viewBox="0 0 24 24">
+    <g fill="currentColor"><circle cx="7.3" cy="7.3" r="5.1"/><circle cx="16.7" cy="7.3" r="5.1"/><circle cx="7.3" cy="16.7" r="5.1"/><circle cx="16.7" cy="16.7" r="5.1"/><circle cx="12" cy="12" r="5.6"/></g>
+    <circle cx="12" cy="12" r="2.3" fill="#0d0e24" opacity=".5"/>
+  </symbol>
+</svg>
 <div class="lights" aria-hidden="true"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="conn" class="conn hidden" role="status">Veza prekinuta. Povezujem te ponovo…</div>
@@ -19,7 +26,7 @@
   <section id="home-screen" class="screen home">
     <div class="home-copy">
       <h1 class="wordmark">Chef's<br>Market</h1>
-      <p class="lede">Noćna pijaca, deset namirnica i tri gladna kuhara. Biraj naizmjenično, riskiraj tajnu gajbu i složi jelo koje nosi najviše bodova.</p>
+      <p class="lede">Noćna pijaca, deset namirnica i tri gladna kuhara. Biraj naizmjenično, riskiraj tajnu gajbu, složi jelo koje nosi najviše bodova i u posljednje tri runde izazovi protivnika na Michelinov dvoboj.</p>
       <div class="name-row">
         <label for="player-name">Tvoje ime</label>
         <input id="player-name" maxlength="18" placeholder="Npr. Chef Luka" autocomplete="nickname" />
@@ -37,12 +44,17 @@
     <div class="home-art" aria-hidden="true">
       <div class="stall">
         <div class="awning"></div>
+        <div class="stall-chefs">
+          <img src="assets/chefs/gambler.png" alt="" style="--r:-5deg">
+          <img src="assets/chefs/triple-king.png" alt="" class="mid" style="--r:2deg">
+          <img src="assets/chefs/inspector.png" alt="" style="--r:6deg">
+        </div>
         <div class="stall-shelf">
-          <div class="mini-tile" style="--c:#ff8a3d;--r:-4deg">🥕<b>7</b></div>
-          <div class="mini-tile" style="--c:#f2c94c;--r:3deg">🧀<b>4</b></div>
+          <div class="mini-tile" style="--c:#ff8a3d;--r:-4deg"><img src="assets/ingredients/carrot.png" alt=""><b>7</b></div>
+          <div class="mini-tile" style="--c:#f2c94c;--r:3deg"><img src="assets/ingredients/cheese.png" alt=""><b>4</b></div>
           <div class="crate big"><span>?</span></div>
-          <div class="mini-tile" style="--c:#e0575b;--r:-2deg">🥩<b>9</b></div>
-          <div class="mini-tile" style="--c:#5bb5d6;--r:4deg">🐟<b>2</b></div>
+          <div class="mini-tile" style="--c:#e0575b;--r:-2deg"><img src="assets/ingredients/meat.png" alt=""><b>9</b></div>
+          <div class="mini-tile" style="--c:#5bb5d6;--r:4deg"><img src="assets/ingredients/fish.png" alt=""><b>2</b></div>
         </div>
         <div class="counter-top"></div>
       </div>
@@ -63,8 +75,12 @@
       </div>
       <aside class="lobby-aside">
         <h3>Svaka runda: 10 namirnica</h3>
-        <div class="aside-row"><div class="mini-tile" style="--c:#ff8a3d">🥕<b>6</b></div><div class="mini-tile" style="--c:#f2c94c">🧀<b>5</b></div><div class="mini-tile" style="--c:#5bb5d6">🐟<b>4</b></div></div>
+        <div class="aside-row"><div class="mini-tile" style="--c:#ff8a3d"><img src="assets/ingredients/carrot.png" alt=""><b>6</b></div><div class="mini-tile" style="--c:#f2c94c"><img src="assets/ingredients/cheese.png" alt=""><b>5</b></div><div class="mini-tile" style="--c:#5bb5d6"><img src="assets/ingredients/fish.png" alt=""><b>4</b></div></div>
         <p>Šest je otkriveno. Četiri leže u zatvorenim gajbama: dvije od njih su najvrjednije na stolu, a dvije najjeftinije. Pamet ili sreća?</p>
+        <div class="aside-duel">
+          <svg class="mstar on" viewBox="0 0 24 24" aria-hidden="true"><use href="#mstar"/></svg>
+          <p><b>Michelinov dvoboj</b> počinje u 4. rundi. Tri dvoboja, tri zvjezdice. Čuvaj jaku namirnicu za pravi trenutak.</p>
+        </div>
       </aside>
     </div>
   </section>
@@ -72,14 +88,19 @@
   <!-- IGRA -->
   <section id="game-screen" class="screen hidden">
     <header class="bar game-bar">
-      <div class="mini-brand">Chef's Market</div>
+      <div class="bar-left">
+        <div class="mini-brand">Chef's Market</div>
+        <!-- tajni kuhari: male sličice u traci, detalji na dodir -->
+        <div id="chef-stickers" class="stickers hidden"></div>
+        <div id="chef-pop" class="chef-pop hidden" role="dialog" aria-label="Tvoji kuhari"></div>
+      </div>
       <div class="round-track" id="round-track" aria-label="Runde"></div>
       <div class="bar-right"><div id="clock" class="clock hidden"><svg viewBox="0 0 44 44"><circle class="clock-bg" cx="22" cy="22" r="19"/><circle id="clock-ring" class="clock-ring" cx="22" cy="22" r="19"/></svg><b id="clock-num">30</b></div><span class="room-code">Soba <b id="game-room-code"></b></span></div>
     </header>
 
     <div class="turn" id="turn"><div><h2 id="phase-title" class="h2s">Pijaca je otvorena</h2><p id="phase-subtitle" class="muted"></p></div><div id="turn-badge" class="turn-badge"></div></div>
 
-    <div id="chefs-bar" class="chefs-bar"></div>
+    <div id="michelin-bar" class="michelin-bar"></div>
 
     <div id="draft-area" class="draft">
       <section class="stall-panel">
@@ -100,9 +121,12 @@
       <section>
         <div class="section-title"><h3>Tvoj meni</h3><span id="place-hint" class="muted">Dodirni namirnicu, pa recept. Ili je prevuci.</span></div>
         <div id="recipe-grid" class="recipe-grid"></div>
+        <!-- Michelinov dvoboj: tvoja zona ispod tri recepta (runde 4-6) -->
+        <section id="duel-zone" class="duel hidden" aria-label="Michelinov dvoboj"></section>
       </section>
       <aside class="side">
         <div class="panel inv" id="inventory-panel"><div class="section-title"><h3 class="ph">Inventar</h3><span id="inventory-count" class="count">0</span></div><div id="inventory-list" class="inventory-list"></div>
+          <button id="duel-quick" class="btn btn-michelin full hidden"></button>
           <button id="lock-btn" class="btn btn-primary full">Gotov sam</button></div>
       </aside>
     </div>
@@ -114,11 +138,15 @@
   <section id="results-screen" class="screen hidden">
     <div class="results-head"><h2 class="wordmark small">Završna<br>večera</h2><div id="winner-card" class="winner-card"></div></div>
     <div id="leaderboard" class="leaderboard"></div>
+    <div id="duel-history" class="duel-history"></div>
     <div class="results-actions"><button id="back-home" class="btn btn-primary">Nova partija</button></div>
   </section>
 </main>
 
 <div id="reveal" class="reveal hidden" aria-live="polite"><div class="reveal-card"><div class="reveal-inner"><div class="reveal-face reveal-back"><div class="crate big"><span>?</span></div></div><div class="reveal-face reveal-front" id="reveal-front"></div></div><p id="reveal-text"></p></div></div>
+
+<!-- Michelinov dvoboj: istovremeno otkrivanje -->
+<div id="duel-reveal" class="duel-reveal hidden" aria-live="polite"></div>
 
 <div id="rules-modal" class="modal hidden"><div class="modal-backdrop"></div><div class="modal-card">
   <button class="modal-close" id="rules-close" aria-label="Zatvori">×</button>
@@ -128,7 +156,9 @@
     <li><b>Tajne gajbe.</b> Šest namirnica je otkriveno, četiri su sakrivene. Sakrivene su uvijek dvije najvrjednije i dvije najjeftinije. Ne znaš koja je koja, dok je ne otvoriš.</li>
     <li><b>Složi recepte.</b> Nakon drafta imaš 30 sekundi da namirnice rasporediš u svoja tri recepta.</li>
     <li><b>Bodovi.</b> Svaka namirnica u receptu nosi svoju vrijednost. Završen recept: +15 (tri vrste) ili +20 (četiri vrste). Tri ili više iste vrste u receptu: +15 po vrsti.</li>
-    <li><b>Specijalni kuhari.</b> Na početku svaki igrač dobija 2 tajna kuhara. Svaki nosi dodatne bodove, npr. +5 za svaku mrkvu u receptima ili +10 za svaki završen recept. Tuđe kuhare otkrivaš tek na kraju.</li>
+    <li><b>Specijalni kuhari.</b> Na početku svaki igrač dobija 2 tajna kuhara. Njihove sličice stoje u gornjoj traci, dodirni ih da vidiš šta rade. Svaki nosi dodatne bodove, npr. +5 za svaku mrkvu u receptima ili +10 za svaki završen recept. Tuđe kuhare otkrivaš tek na kraju.</li>
+    <li class="rule-michelin"><b>Michelinov dvoboj (runde 4, 5 i 6).</b> Ispod recepata dobijaš zonu za dvoboj. Svake od tri runde tajno odabereš jednu namirnicu iz inventara i pritisneš „Zaključaj namirnicu“. Kad runda završi, sve se otkriva istovremeno. Veća vrijednost pobjeđuje, ali <b>1 ruši 10</b>. Pobjednik dobija Michelinovu zvjezdicu: jedna je +25, dvije +50, a <b>tri zvjezdice su automatska pobjeda</b>.</li>
+    <li class="rule-michelin"><b>Cijena dvoboja.</b> Namirnica koja uđe u dvoboj troši se zauvijek. Ne vraća se u inventar niti u recepte. Isti iznosi se poništavaju. U trojici zvjezdicu dobija samo onaj ko pobijedi oba protivnika, pa krug u kojem svako pobjeđuje po jednog ne daje ništa. Ko ne postavi namirnicu, gubi taj dvoboj.</li>
     <li><b>Inventar boli.</b> Sve što ti ostane neraspoređeno oduzima bodove jednake vrijednosti. Igra traje šest rundi.</li>
   </ol>
   <button id="rules-got-it" class="btn btn-primary full">Razumijem</button>

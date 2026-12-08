@@ -64,9 +64,51 @@ function scorePlayer(player, opponents = []) {
   const chefDetails = (player.chefs || []).map(chefById).filter(Boolean)
     .map(c => ({ id: c.id, name: c.name, emoji: c.emoji, desc: c.desc, points: chefPoints(c, player, opponents) }));
   const chefBonus = chefDetails.reduce((n, c) => n + c.points, 0);
+  const stars = player.stars || 0, bonusStars = starBonus(stars), autoWin = stars >= AUTO_WIN_STARS;
   return { ingredientPoints, completionBonus, setsBonus, chefBonus, chefDetails, unusedPenalty,
-    total: ingredientPoints + completionBonus + setsBonus + chefBonus - unusedPenalty,
+    stars, starBonus: bonusStars, autoWin,
+    total: ingredientPoints + completionBonus + setsBonus + chefBonus + bonusStars - unusedPenalty,
     recipeDetails, unused: sortByTypes(player.inventory) };
+}
+
+
+// --- Michelinov dvoboj (runde 4-6) ---
+const DUEL_START_ROUND = 4, MAX_ROUNDS = 6, AUTO_WIN_STARS = 3, STAR_POINTS = 25;
+const isDuelRound = r => r >= DUEL_START_ROUND && r <= MAX_ROUNDS;
+const starBonus = stars => STAR_POINTS * (stars || 0); // 1 zvjezdica +25, 2 zvjezdice +50 (3 = automatska pobjeda)
+
+// Veća vrijednost pobjeđuje, uz jedan izuzetak: 1 ruši 10. Vraća 1 (a pobjeđuje), -1 (a gubi) ili 0 (izjednačeno).
+function duelCompare(a, b) {
+  if (a === b) return 0;
+  if (a === 1 && b === 10) return 1;
+  if (a === 10 && b === 1) return -1;
+  return a > b ? 1 : -1;
+}
+
+// entries: [{ playerId, item | null }]. Igrač bez namirnice (null) gubi od svakoga ko je postavio namirnicu.
+// Zvjezdicu dobija samo igrač koji strogo pobijedi SVE protivnike. Iste vrijednosti se poništavaju,
+// a ciklus od tri igrača (A>B>C>A) nema pobjednika.
+function resolveDuel(entries) {
+  const val = e => (e.item ? e.item.value : null);
+  const cmp = (x, y) => {
+    const a = val(x), b = val(y);
+    if (a === null && b === null) return 0;
+    if (a === null) return -1;
+    if (b === null) return 1;
+    return duelCompare(a, b);
+  };
+  const pairs = [];
+  for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
+    const a = val(entries[i]), b = val(entries[j]);
+    pairs.push({ a: entries[i].playerId, b: entries[j].playerId, result: cmp(entries[i], entries[j]),
+      oneBeatsTen: (a === 1 && b === 10) || (a === 10 && b === 1) });
+  }
+  const winners = entries.filter(e => val(e) !== null && entries.every(o => o === e || cmp(e, o) === 1));
+  const winnerId = winners.length === 1 ? winners[0].playerId : null;
+  const entrants = entries.filter(e => e.item);
+  const hasTie = entrants.some((e, i) => entrants.some((o, j) => j > i && cmp(e, o) === 0));
+  const reason = winnerId ? "winner" : !entrants.length ? "none" : hasTie ? "tie" : "cycle";
+  return { winnerId, reason, pairs, oneBeatsTen: pairs.some(p => p.oneBeatsTen) };
 }
 
 // 10 namirnica -> 6 otkrivenih + 4 skrivene (2 najvrijednije + 2 najmanje vrijedne).
@@ -78,4 +120,5 @@ function splitMarket(items, shuffle) {
   return { visible, hidden: [...low, ...high] };
 }
 
-module.exports = { INGREDIENT_ORDER, CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scoreRecipe, scorePlayer, splitMarket };
+module.exports = { DUEL_START_ROUND, MAX_ROUNDS, AUTO_WIN_STARS, STAR_POINTS, isDuelRound, starBonus, duelCompare, resolveDuel,
+  INGREDIENT_ORDER, CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scoreRecipe, scorePlayer, splitMarket };

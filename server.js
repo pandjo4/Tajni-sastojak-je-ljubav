@@ -3,17 +3,21 @@ const http = require("http");
 const { Server } = require("socket.io");
 const crypto = require("crypto");
 const path = require("path");
-const { CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scorePlayer, splitMarket } = require("./scoring");
+const { CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scorePlayer, splitMarket,
+  isDuelRound, resolveDuel, AUTO_WIN_STARS, MAX_ROUNDS } = require("./scoring");
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 const PORT = process.env.PORT || 3000;
 
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
+app.use("/assets", express.static(path.join(__dirname, "public", "assets"), { maxAge: "1d" }));
 app.get("/health", (_req, res) => res.json({ ok: true, game: "CHEF'S MARKET" }));
 
 const PLACEMENT_MS = 30000;
+const DUEL_PLACEMENT_MS = 45000;                          // u rundama s dvobojem treba više vremena
+const DUEL_REVEAL_MS = Number(process.env.DUEL_REVEAL_MS) || 9000; // koliko traje otkrivanje dvoboja
 const AUTOPICK_DISCONNECTED_MS = 12000; // koliko čekamo igrača koji je izgubio vezu prije automatskog izbora
 const ABANDON_MS = 90000;               // nakon ovoga se igrač smatra trajno napustio partiju
 const LOBBY_DROP_MS = 20000;
@@ -74,7 +78,10 @@ function publicPlayer(room, p, viewerToken) {
   const own = p.token === viewerToken, done = room.phase === "finished";
   return {
     id: p.id, name: p.name, connected: p.connected, abandoned: !!p.abandoned, ready: p.ready,
-    isHost: p.isHost, isYou: own, locked: !!p.locked, inventoryCount: p.inventory.length,
+    isHost: p.isHost, isYou: own, locked: !!p.locked,
+    // namirnica odabrana za dvoboj (još nezaključana) ne smije odavati ni da je izdvojena iz inventara
+    inventoryCount: p.inventory.length + (p.duelStaged && !p.duelLocked ? 1 : 0),
+    stars: p.stars || 0, duelLocked: !!p.duelLocked, duelStaged: own ? p.duelStaged || null : undefined,
     recipes: p.recipes.map(r => publicRecipe(r, own || done)),
     inventory: own ? sortByTypes(p.inventory) : undefined, score: p.score || null,
     // kuhari su tajni dok traje partija; vlasnik vidi svoje i trenutne bodove (Inspektor se računa tek na kraju)
@@ -93,7 +100,8 @@ function snapshot(room, viewerToken) {
     hint: room.hint, taken: room.taken.map(t => ({ ...t })), lastPick: room.lastPick,
     draftIndex: room.draftIndex, draftOrder: room.draftOrder, currentPickerId: picker ? picker.id : null,
     picksMade: room.draftIndex, deadlineAt: room.deadline, serverNow: Date.now(),
-    priority: room.priority, results: room.results || null,
+    priority: room.priority, results: room.results || null, placementMs: placementMs(room),
+    duel: { startRound: 4, active: isDuelRound(room.round) && room.phase !== "draft" && room.phase !== "lobby", last: room.lastDuel || null, log: room.duelLog },
     you: viewer ? { id: viewer.id, name: viewer.name } : null
   };
 }
@@ -107,18 +115,49 @@ function clearPickTimer(room) { if (room.pickTimer) clearTimeout(room.pickTimer)
 function startPlacement(room) {
   clearTimer(room); clearPickTimer(room);
   room.phase = "placement";
-  room.players.forEach(p => { p.locked = !!p.abandoned; });
-  room.deadline = Date.now() + PLACEMENT_MS;
-  room.timer = setTimeout(() => finishPlacement(room), PLACEMENT_MS);
+  room.players.forEach(p => { p.locked = !!p.abandoned; p.duelLocked = false; });
+  const ms = placementMs(room);
+  room.deadline = Date.now() + ms;
+  room.timer = setTimeout(() => finishPlacement(room), ms);
   broadcast(room);
 }
+const placementMs = room => isDuelRound(room.round) ? DUEL_PLACEMENT_MS : PLACEMENT_MS;
+
 function finishPlacement(room) {
   if (!rooms.has(room.code) || room.phase !== "placement") return;
   clearTimer(room); room.deadline = null;
-  if (room.round >= 6) return finishGame(room);
+  if (isDuelRound(room.round)) return startDuelReveal(room);
+  advanceRound(room);
+}
+function advanceRound(room) {
+  if (!rooms.has(room.code)) return;
+  if (room.round >= MAX_ROUNDS) return finishGame(room);
   room.round += 1;
   room.priority = (room.priority + 1) % room.players.length;
   beginRound(room);
+}
+
+// Michelinov dvoboj: svi odabrani izbori se otkrivaju istovremeno, a server sam računa pobjednika.
+// Namirnica koja uđe u dvoboj troši se zauvijek (ne vraća se u inventar niti u recepte).
+function startDuelReveal(room) {
+  clearTimer(room);
+  const entries = room.players.map(p => ({ playerId: p.id, playerName: p.name, item: p.duelStaged ? { ...p.duelStaged } : null }));
+  const res = resolveDuel(entries);
+  room.players.forEach(p => {
+    if (p.duelStaged) { p.duelSpent = (p.duelSpent || 0) + 1; }
+    p.duelStaged = null; p.duelLocked = false;
+    if (p.id === res.winnerId) p.stars = (p.stars || 0) + 1;
+  });
+  const winner = room.players.find(p => p.id === res.winnerId);
+  room.lastDuel = { seq: room.duelLog.length + 1, round: room.round, index: room.round - 3, entries,
+    winnerId: res.winnerId, winnerName: winner ? winner.name : null, reason: res.reason, oneBeatsTen: res.oneBeatsTen, pairs: res.pairs,
+    starsAfter: Object.fromEntries(room.players.map(p => [p.id, p.stars || 0])),
+    autoWin: !!winner && winner.stars >= AUTO_WIN_STARS };
+  room.duelLog.push(room.lastDuel);
+  room.phase = "duelReveal";
+  room.deadline = Date.now() + DUEL_REVEAL_MS;
+  room.timer = setTimeout(() => { if (room.phase === "duelReveal") advanceRound(room); }, DUEL_REVEAL_MS);
+  broadcast(room);
 }
 function beginRound(room) {
   if (room.deck.length < 10) return finishGame(room);
@@ -174,8 +213,9 @@ function finishGame(room) {
   room.results = room.players.map((p, i) => ({
     id: p.id, name: p.name, abandoned: !!p.abandoned, ...p.score,
     tiePriority: (i - room.priority + n) % n
-  })).sort((a, b) => b.total - a.total || a.tiePriority - b.tiePriority);
-  room.results.forEach((r, i) => { r.tied = room.results.some((o, j) => j !== i && o.total === r.total); });
+  })).sort((a, b) => (b.autoWin - a.autoWin) || b.total - a.total || a.tiePriority - b.tiePriority);
+  // tri Michelinove zvjezdice su automatska pobjeda; inače odlučuju bodovi
+  room.results.forEach((r, i) => { r.tied = !r.autoWin && room.results.some((o, j) => j !== i && !o.autoWin && o.total === r.total); });
   broadcast(room);
 }
 const safeName = name => String(name || "").trim().replace(/[<>]/g, "").slice(0, 18) || "Kuhar";
@@ -207,6 +247,7 @@ io.on("connection", socket => {
       ready: true, isHost: true, locked: false, inventory: [], recipes: [], score: null };
     const room = { code, hostId: player.id, players: [player], phase: "lobby", round: 0, priority: 0,
       deck: shuffle(makeDeck()), market: [], hint: null, taken: [], lastPick: null, draftIndex: 0, draftOrder: [],
+      duelLog: [], lastDuel: null,
       timer: null, pickTimer: null, deadline: null, results: null, lastActivity: Date.now() };
     rooms.set(code, room);
     attach(socket, room, player);
@@ -259,6 +300,7 @@ io.on("connection", socket => {
       player.chefs = chefPool.slice(i * 2, i * 2 + 2); // svaki igrač dobija 2 različita kuhara
       player.boxesOpened = 0;
       player.inventory = [];
+      player.stars = 0; player.duelStaged = null; player.duelLocked = false; player.duelSpent = 0;
     });
     room.round = 1; room.priority = 0; beginRound(room);
   });
@@ -300,11 +342,41 @@ io.on("connection", socket => {
     broadcast(room);
   });
 
+  // Dvoboj, korak 1: tajno odaberi namirnicu iz inventara (itemId = null vraća je u inventar).
+  socket.on("stageDuel", ({ itemId }) => {
+    const room = roomOf(socket); if (!room || room.phase !== "placement" || !isDuelRound(room.round)) return;
+    const p = playerOf(room, socket); if (!p) return;
+    if (p.duelLocked) return sendError(socket, "Namirnica je već zaključana u dvoboju.");
+    if (p.locked) return sendError(socket, "Prvo poništi „Gotov sam“, pa mijenjaj dvoboj.");
+    if (itemId === null || itemId === undefined) {
+      if (p.duelStaged) { p.inventory.push(p.duelStaged); p.duelStaged = null; broadcast(room); }
+      return;
+    }
+    const idx = p.inventory.findIndex(x => x.id === itemId);
+    if (idx < 0) return sendError(socket, "Namirnica nije u inventaru.");
+    const [item] = p.inventory.splice(idx, 1);
+    if (p.duelStaged) p.inventory.push(p.duelStaged); // zamjena: stara se vraća u inventar
+    p.duelStaged = item;
+    broadcast(room);
+  });
+
+  // Dvoboj, korak 2: „Zaključaj namirnicu“. Nakon ovoga izbor se ne može promijeniti.
+  socket.on("lockDuel", () => {
+    const room = roomOf(socket); if (!room || room.phase !== "placement" || !isDuelRound(room.round)) return;
+    const p = playerOf(room, socket); if (!p) return;
+    if (p.duelLocked) return;
+    if (!p.duelStaged) return sendError(socket, "Prvo odaberi namirnicu iz inventara.");
+    p.duelLocked = true;
+    broadcast(room);
+  });
+
   // Igrač javlja da je gotov; kad su svi gotovi, runda ide dalje bez čekanja isteka tajmera.
   socket.on("lockIn", ({ locked }) => {
     const room = roomOf(socket); if (!room || room.phase !== "placement") return;
     const p = playerOf(room, socket); if (!p) return;
     p.locked = locked !== false;
+    // ko je rekao „Gotov sam“ s odabranom namirnicom za dvoboj, taj izbor se zaključava
+    if (p.locked && isDuelRound(room.round) && p.duelStaged) p.duelLocked = true;
     if (activePlayers(room).every(x => x.locked)) return finishPlacement(room);
     broadcast(room);
   });
@@ -319,7 +391,7 @@ function disconnectPlayer(socket, explicit) {
   const room = rooms.get(code); if (!room) return;
   const player = room.players.find(p => p.socketId === socket.id); if (!player) return;
   player.connected = false; player.socketId = null;
-  const inGame = room.phase === "draft" || room.phase === "placement";
+  const inGame = room.phase === "draft" || room.phase === "placement" || room.phase === "duelReveal";
   if (room.phase === "lobby") {
     const drop = () => {
       room.players = room.players.filter(p => p.id !== player.id);

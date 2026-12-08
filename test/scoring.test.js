@@ -109,3 +109,77 @@ test("sortByTypes: iste vrste zajedno, unutar vrste od najvrjednije", () => {
   const sorted = sortByTypes([it("fish",1), it("carrot",2), it("fish",9), it("carrot",7), it("fish",4)]);
   assert.deepEqual(sorted.map(i => i.type + i.value), ["carrot7","carrot2","fish9","fish4","fish1"]);
 });
+
+// --- Michelinov dvoboj ---
+const { duelCompare, resolveDuel, starBonus, isDuelRound } = require("../scoring");
+const E = (playerId, value) => ({ playerId, item: value == null ? null : it("meat", value) });
+
+test("dvoboj traje samo u rundama 4, 5 i 6", () => {
+  assert.deepEqual([1,2,3,4,5,6,7].map(isDuelRound), [false,false,false,true,true,true,false]);
+});
+test("duelCompare: veća vrijednost pobjeđuje, izjednačeno je 0", () => {
+  assert.equal(duelCompare(7, 3), 1);
+  assert.equal(duelCompare(3, 7), -1);
+  assert.equal(duelCompare(5, 5), 0);
+  assert.equal(duelCompare(10, 9), 1);
+  assert.equal(duelCompare(2, 1), 1);
+});
+test("duelCompare: 1 ruši 10, a 10 i dalje ruši sve ostalo", () => {
+  assert.equal(duelCompare(1, 10), 1);
+  assert.equal(duelCompare(10, 1), -1);
+  for (let v = 2; v <= 9; v++) { assert.equal(duelCompare(10, v), 1); assert.equal(duelCompare(1, v), -1); }
+});
+test("dvoboj u dvoje: pobjednik dobija zvjezdicu, jedinica ruši desetku", () => {
+  const r = resolveDuel([E("a", 6), E("b", 4)]);
+  assert.equal(r.winnerId, "a"); assert.equal(r.reason, "winner"); assert.equal(r.oneBeatsTen, false);
+  const s = resolveDuel([E("a", 10), E("b", 1)]);
+  assert.equal(s.winnerId, "b"); assert.equal(s.oneBeatsTen, true);
+});
+test("dvoboj u dvoje: iste vrijednosti se poništavaju, niko ne dobija ništa", () => {
+  const r = resolveDuel([E("a", 7), E("b", 7)]);
+  assert.equal(r.winnerId, null); assert.equal(r.reason, "tie");
+});
+test("dvoboj u troje: igrač koji pobijedi oba protivnika dobija zvjezdicu", () => {
+  assert.equal(resolveDuel([E("a", 9), E("b", 4), E("c", 2)]).winnerId, "a");
+  assert.equal(resolveDuel([E("a", 4), E("b", 2), E("c", 9)]).winnerId, "c");
+  // 10 protiv 1 i 5: desetku ruši samo jedinica, pa desetka ne pobjeđuje oba
+  assert.equal(resolveDuel([E("a", 10), E("b", 1), E("c", 5)]).winnerId, null);
+});
+test("dvoboj u troje: ciklus (1 > 10 > 9 > 1) nema pobjednika", () => {
+  const r = resolveDuel([E("a", 1), E("b", 10), E("c", 9)]);
+  assert.equal(r.winnerId, null); assert.equal(r.reason, "cycle");
+  assert.equal(r.oneBeatsTen, true);
+});
+test("dvoboj u troje: dvije iste najveće se poništavaju i niko ne dobija zvjezdicu", () => {
+  const r = resolveDuel([E("a", 8), E("b", 8), E("c", 3)]);
+  assert.equal(r.winnerId, null); assert.equal(r.reason, "tie");
+});
+test("dvoboj u troje: jedna ista vrijednost ne blokira onoga ko pobjeđuje oba", () => {
+  assert.equal(resolveDuel([E("a", 9), E("b", 3), E("c", 3)]).winnerId, "a");
+});
+test("igrač bez namirnice gubi od svakoga ko je postavio; ako niko nije postavio, nema pobjednika", () => {
+  assert.equal(resolveDuel([E("a", 2), E("b", null)]).winnerId, "a");
+  assert.equal(resolveDuel([E("a", 2), E("b", null), E("c", null)]).winnerId, "a");
+  assert.equal(resolveDuel([E("a", 5), E("b", 8), E("c", null)]).winnerId, "b");
+  const none = resolveDuel([E("a", null), E("b", null)]);
+  assert.equal(none.winnerId, null); assert.equal(none.reason, "none");
+});
+test("pobjednik je uvijek najviše jedan (nasumično, 2 i 3 igrača)", () => {
+  for (let n = 0; n < 2000; n++) {
+    const k = 2 + (n % 2);
+    const entries = Array.from({ length: k }, (_, i) => E("p" + i, Math.random() < .1 ? null : 1 + Math.floor(Math.random() * 10)));
+    const r = resolveDuel(entries);
+    if (r.winnerId) {
+      const w = entries.find(e => e.playerId === r.winnerId);
+      assert.ok(w.item);
+      entries.filter(o => o !== w).forEach(o => assert.ok(!o.item || duelCompare(w.item.value, o.item.value) === 1));
+    }
+  }
+});
+test("zvjezdice: +25 po zvjezdici, tri znače automatsku pobjedu", () => {
+  assert.equal(starBonus(0), 0); assert.equal(starBonus(1), 25); assert.equal(starBonus(2), 50);
+  const s1 = scorePlayer({ ...P([rec(R3, [it("meat",5)])]), stars: 1 });
+  assert.equal(s1.starBonus, 25); assert.equal(s1.autoWin, false); assert.equal(s1.total, 5 + 25);
+  const s3 = scorePlayer({ ...P([rec(R3, [])]), stars: 3 });
+  assert.equal(s3.autoWin, true);
+});
