@@ -12,6 +12,11 @@ Multiplayer kuharska igra za 2–3 igrača (HTML, CSS, vanilla JS, Node.js, Expr
 - Dugme "Gotov sam": kad su svi gotovi, runda ide dalje bez čekanja.
 - Automatski testovi bodovanja i podjele tržnice: `npm test`.
 
+## Šta je novo u v3
+- **Specijalni kuhari:** svaki igrač na početku dobija 2 različita tajna kuhara (11 mogućih: šest majstora namirnica, Perfekcionista, Kockar, Kralj trojki, Sakupljač, Inspektor). Bodovi se računaju u `scoring.js` (`CHEFS`, `chefPoints`). Vlasnik vidi svoje kuhare i trenutne bodove, a protivnici ih vide tek na kraju.
+- **Logičan raspored:** namirnice u receptima i inventaru uvijek su grupisane po vrsti (sortira server, `sortByTypes`).
+- **Mobilni prikaz:** kompaktna tržnica (5 kolona), inventar zalijepljen pri dnu ekrana dok raspoređuješ, veće zone za dodir.
+
 ## Pokretanje lokalno
 1. Node.js 18+.
 2. `npm install`

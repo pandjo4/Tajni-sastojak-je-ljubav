@@ -1,5 +1,47 @@
 // Čista logika bodovanja i tržnice (bez mreže) - lako se testira.
+const INGREDIENT_ORDER = ["carrot", "bread", "cheese", "meat", "fish", "mushroom"];
+
 const recipeComplete = r => r.ingredients.every(t => r.items.some(i => i.type === t));
+
+// Namirnice iste vrste idu zajedno (redoslijed vrsta zadaje `order`), unutar vrste od najvrjednije ka najmanje vrijednoj.
+function sortByTypes(items, order = INGREDIENT_ORDER) {
+  const rank = t => { const k = order.indexOf(t); return k < 0 ? order.length : k; };
+  return [...items].sort((a, b) => rank(a.type) - rank(b.type) || b.value - a.value || String(a.id).localeCompare(String(b.id)));
+}
+
+// --- Specijalni kuhari ---
+const MASTERS = [
+  ["carrot", "🥕", "Majstor mrkve", "mrkvu"], ["bread", "🥖", "Majstor hljeba", "hljeb"],
+  ["cheese", "🧀", "Majstor sira", "sir"], ["meat", "🥩", "Majstor mesa", "meso"],
+  ["fish", "🐟", "Majstor ribe", "ribu"], ["mushroom", "🍄", "Majstor gljiva", "gljive"]
+].map(([type, emoji, name, acc]) => ({ id: "master-" + type, type, emoji, name,
+  desc: `+5 bodova za svaku ${acc} u receptima.` }));
+
+const CHEFS = [
+  ...MASTERS,
+  { id: "perfectionist", emoji: "✨", name: "Perfekcionista", desc: "+10 bodova za svaki potpuno završen recept." },
+  { id: "gambler", emoji: "🎲", name: "Kockar", desc: "+5 bodova svaki put kada otvoriš tajnu gajbu." },
+  { id: "triple-king", emoji: "👑", name: "Kralj trojki", desc: "+10 bodova za svaku trojku iste vrste u jednom receptu." },
+  { id: "collector", emoji: "🧺", name: "Sakupljač", desc: "+15 bodova za svaku različitu vrstu u tvojim receptima. Svih šest vrsta: +90." },
+  { id: "inspector", emoji: "🕵️", name: "Inspektor", desc: "Na kraju: +15 bodova za svaku namirnicu koju je protivnik ostavio u inventaru." }
+];
+const chefById = id => CHEFS.find(c => c.id === id);
+
+// Bodovi jednog kuhara. `opponents` treba samo Inspektoru. Vraća null ako se još ne može znati.
+function chefPoints(chef, player, opponents, { final = true } = {}) {
+  const recipes = player.recipes || [];
+  if (chef.type) return 5 * recipes.reduce((n, r) => n + r.items.filter(i => i.type === chef.type).length, 0);
+  switch (chef.id) {
+    case "perfectionist": return 10 * recipes.filter(recipeComplete).length;
+    case "gambler": return 5 * (player.boxesOpened || 0);
+    case "triple-king": return 10 * recipes.reduce((n, r) => {
+      const c = {}; r.items.forEach(i => { c[i.type] = (c[i.type] || 0) + 1; });
+      return n + Object.values(c).filter(k => k >= 3).length; }, 0);
+    case "collector": return 15 * new Set(recipes.flatMap(r => r.items.map(i => i.type))).size;
+    case "inspector": return final ? 15 * (opponents || []).reduce((n, o) => n + (o.inventory || []).length, 0) : null;
+  }
+  return 0;
+}
 
 function scoreRecipe(recipe) {
   const sum = recipe.items.reduce((n, i) => n + i.value, 0);
@@ -10,18 +52,21 @@ function scoreRecipe(recipe) {
   const tripleBonus = Object.values(counts).filter(n => n >= 3).length * 15;
   return { id: recipe.id, name: recipe.name, emoji: recipe.emoji, complete,
     ingredientPoints: sum, completionBonus, tripleBonus,
-    items: recipe.items.map(i => ({ ...i })) };
+    items: sortByTypes(recipe.items, recipe.ingredients) };
 }
 
-function scorePlayer(player) {
+function scorePlayer(player, opponents = []) {
   const recipeDetails = player.recipes.map(scoreRecipe);
   const ingredientPoints = recipeDetails.reduce((n, r) => n + r.ingredientPoints, 0);
   const completionBonus = recipeDetails.reduce((n, r) => n + r.completionBonus, 0);
   const setsBonus = recipeDetails.reduce((n, r) => n + r.tripleBonus, 0);
   const unusedPenalty = player.inventory.reduce((n, i) => n + i.value, 0);
-  return { ingredientPoints, completionBonus, setsBonus, unusedPenalty,
-    total: ingredientPoints + completionBonus + setsBonus - unusedPenalty,
-    recipeDetails, unused: player.inventory.map(i => ({ ...i })) };
+  const chefDetails = (player.chefs || []).map(chefById).filter(Boolean)
+    .map(c => ({ id: c.id, name: c.name, emoji: c.emoji, desc: c.desc, points: chefPoints(c, player, opponents) }));
+  const chefBonus = chefDetails.reduce((n, c) => n + c.points, 0);
+  return { ingredientPoints, completionBonus, setsBonus, chefBonus, chefDetails, unusedPenalty,
+    total: ingredientPoints + completionBonus + setsBonus + chefBonus - unusedPenalty,
+    recipeDetails, unused: sortByTypes(player.inventory) };
 }
 
 // 10 namirnica -> 6 otkrivenih + 4 skrivene (2 najvrijednije + 2 najmanje vrijedne).
@@ -33,4 +78,4 @@ function splitMarket(items, shuffle) {
   return { visible, hidden: [...low, ...high] };
 }
 
-module.exports = { recipeComplete, scoreRecipe, scorePlayer, splitMarket };
+module.exports = { INGREDIENT_ORDER, CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scoreRecipe, scorePlayer, splitMarket };

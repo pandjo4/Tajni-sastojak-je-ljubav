@@ -92,6 +92,11 @@ const tileHTML = (item, extra = "") => { const [em, nm, c] = meta(item.type);
   return `<div class="tile" style="--c:${c}"><span class="em">${em}</span><span class="nm">${nm}</span></div><span class="coin ${item.value >= 8 ? "hi" : item.value <= 3 ? "lo" : ""}">${item.value}</span>${extra}`; };
 const tokHTML = (item, from, cls = "") => { const [em, nm, c] = meta(item.type);
   return `<button class="tok ${cls}" style="--c:${c}" draggable="true" data-item="${item.id}" data-from="${from === null ? "" : from}" title="${nm} (${item.value})" aria-label="${nm} ${item.value} bodova">${em}<b>${item.value}</b></button>`; };
+// namirnice stižu sortirane sa servera; ovdje ih samo grupišemo po vrsti da se vizualno drže zajedno
+const groupHTML = (items, from, clsFn) => { const out = []; let last = null;
+  items.forEach(i => { if (!last || last.type !== i.type) { last = { type: i.type, html: "" }; out.push(last); }
+    last.html += tokHTML(i, from, clsFn(i)); });
+  return out.map(g => `<div class="grp" style="--c:${meta(g.type)[2]}">${g.html}</div>`).join(""); };
 const need = (t, met) => `<span class="need ${met ? "met" : ""}">${meta(t)[0]} ${meta(t)[1]}</span>`;
 
 function renderGame(prev){
@@ -108,6 +113,7 @@ function renderGame(prev){
   badge.textContent = draft ? (myTurn ? "Tvoj red: biraj!" : `Na redu: ${picker ? picker.name : "…"}`) : (me.locked ? "Čekaš ostale" : "Raspoređuješ");
   $("clock").classList.toggle("hidden", draft);
   if (draft) renderDraft(me, picker, myTurn); else renderPlacement(me);
+  renderChefs(me);
   renderMiniRecipes(me); renderOpponents();
   maybeReveal();
 }
@@ -134,6 +140,12 @@ function renderDraft(me, picker, myTurn){
     return `<span class="chip ${t.wasHidden ? "crate-open" : ""}" style="--k:${PCOL[pi]}" title="${esc(t.playerName)}">${t.wasHidden ? "📦" : ""}${meta(t.item.type)[0]} ${t.item.value}</span>`; }).join("") : '<span class="muted">Još nema izbora.</span>';
 }
 
+function renderChefs(me){
+  const list = me.chefs || [];
+  $("chefs-bar").classList.toggle("hidden", !list.length);
+  $("chefs-bar").innerHTML = list.map(ch => `<div class="chef"><div class="chef-em">${ch.emoji}</div><div class="chef-txt"><strong>${esc(ch.name)}</strong><small>${esc(ch.desc)}</small></div><div class="chef-pts ${ch.points ? "" : "zero"}">${ch.points === null || ch.points === undefined ? "?" : "+" + ch.points}</div></div>`).join("");
+}
+
 function renderMiniRecipes(me){
   $("my-recipes-mini").innerHTML = me.recipes.map(r => { const have = new Set(r.items.map(i => i.type));
     const inv = new Set(me.inventory.map(i => i.type));
@@ -156,7 +168,7 @@ function renderPlacement(me){
   const selItem = selected && (me.inventory.concat(...me.recipes.map(r => r.items)).find(i => i.id === selected.itemId));
   if (selected && !selItem) selected = null;
   $("inventory-count").textContent = me.inventory.length;
-  $("inventory-list").innerHTML = me.inventory.length ? me.inventory.map(i => tokHTML(i, null, selected && selected.itemId === i.id ? "selected" : "")).join("") : '<span class="empty">Inventar je prazan. Odlično!</span>';
+  $("inventory-list").innerHTML = me.inventory.length ? groupHTML(me.inventory, null, i => selected && selected.itemId === i.id ? "selected" : "") : '<span class="empty">Inventar je prazan. Odlično!</span>';
   $("recipe-grid").innerHTML = me.recipes.map(r => {
     const complete = doneNow.has(r.id), counts = {}; r.items.forEach(x => counts[x.type] = (counts[x.type] || 0) + 1);
     const triples = Object.values(counts).filter(n => n >= 3).length;
@@ -166,7 +178,7 @@ function renderPlacement(me){
       <div class="stamp">Gotovo!</div>
       <div class="recipe-head"><div class="recipe-emoji">${r.emoji}</div><div><strong>${esc(r.name)}</strong><small>${sum} bodova u receptu</small></div></div>
       <div>${r.ingredients.map(t => need(t, r.items.some(x => x.type === t))).join("")}</div>
-      <div class="drop">${r.items.map(i => tokHTML(i, r.id, !prevPlaced.has(i.id) ? "pop" : (selected && selected.itemId === i.id ? "selected" : ""))).join("") || '<span class="empty">Spusti namirnicu ovdje</span>'}</div>
+      <div class="drop">${groupHTML(r.items, r.id, i => !prevPlaced.has(i.id) ? "pop" : (selected && selected.itemId === i.id ? "selected" : "")) || '<span class="empty">Spusti namirnicu ovdje</span>'}</div>
       <div class="bonus">${complete ? `+${r.ingredients.length >= 4 ? 20 : 15} za završen recept` : ""}${triples ? ` +${triples * 15} za trojke` : ""}</div></article>`; }).join("");
   prevPlaced = placedNow; prevComplete = doneNow;
   justDone.forEach(id => { const el = document.querySelector(`[data-recipe="${id}"]`); if (el) { const b = el.getBoundingClientRect(); burst(b.left + b.width * .85, b.top + 30, 36); } });
@@ -224,9 +236,10 @@ function renderResults(){
   $("winner-card").innerHTML = `<div class="crown">👑</div><small>${w.tied ? "Neriješeno, odlučuje prioritet" : "Najbolji kuhar večeri"}</small><h3>${esc(w.name)}</h3><strong>${w.total} bodova</strong>`;
   $("leaderboard").innerHTML = res.map((p, i) => `<div class="leader" style="animation-delay:${i * 120}ms"><div class="leader-top">
     <div class="rank">${i + 1}</div><div class="leader-name">${esc(p.name)}${p.abandoned ? " (odustao)" : ""}<small>${p.recipeDetails.filter(r => r.complete).length} od 3 recepta završena</small></div>
-    <div class="stat"><small>Namirnice</small>${p.ingredientPoints}</div><div class="stat"><small>Bonusi</small>+${p.completionBonus + p.setsBonus}</div><div class="stat"><small>Inventar</small>−${p.unusedPenalty}</div><div class="stat total"><small>Ukupno</small>${p.total}</div></div>
+    <div class="stat"><small>Namirnice</small>${p.ingredientPoints}</div><div class="stat"><small>Bonusi</small>+${p.completionBonus + p.setsBonus}</div><div class="stat"><small>Kuhari</small>+${p.chefBonus || 0}</div><div class="stat"><small>Inventar</small>−${p.unusedPenalty}</div><div class="stat total"><small>Ukupno</small>${p.total}</div></div>
     <details><summary>Obračun po receptima</summary><div class="breakdown">
       ${p.recipeDetails.map(r => `<div class="brow"><b>${r.emoji} ${esc(r.name)}</b><span class="pts">${r.items.map(x => meta(x.type)[0] + x.value).join(" ") || "prazno"}<br>${r.ingredientPoints} + ${r.completionBonus} završetak + ${r.tripleBonus} trojke</span></div>`).join("")}
+      ${(p.chefDetails || []).map(ch => `<div class="brow"><b>${ch.emoji} ${esc(ch.name)}</b><span class="pts">${esc(ch.desc)}<br>+${ch.points}</span></div>`).join("")}
       <div class="brow"><b>Neraspoređeno</b><span class="pts">${p.unused.map(x => meta(x.type)[0] + x.value).join(" ") || "ništa"}<br>−${p.unusedPenalty}</span></div></div></details></div>`).join("");
   if (!confettiDone) { confettiDone = true; setTimeout(() => { for (let k = 0; k < 4; k++) setTimeout(() => burst(innerWidth * (.2 + .2 * k), innerHeight * .3, 50), k * 260); }, 350); }
 }

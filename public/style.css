@@ -230,15 +230,65 @@ input:focus{border-color:var(--lantern);box-shadow:0 0 0 4px #ffb34726}
 .toast.show{opacity:1;transform:translate(-50%,0)}.toast.error{background:var(--chili);color:#fff}
 .conn{position:fixed;top:50px;left:50%;transform:translateX(-50%);background:var(--chili);color:#fff;padding:9px 18px;border-radius:99px;font-weight:700;z-index:90;font-size:14px}
 
+/* specijalni kuhari */
+.chefs-bar{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 20px}
+.chef{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#3a2a6e,var(--panel));border:1.5px solid #ffb34755;border-radius:16px;padding:10px 14px;min-width:0}
+.chef-em{font-size:30px;line-height:1}
+.chef-txt{flex:1;min-width:0}.chef-txt strong{font:800 15px var(--display);display:block;letter-spacing:-.01em}
+.chef-txt small{display:block;color:#d9d3f0;font-size:12.5px;line-height:1.3;font-weight:500}
+.chef-pts{font:800 22px var(--display);color:var(--jade)}.chef-pts.zero{color:var(--mist)}
+/* namirnice iste vrste stoje zajedno */
+.grp{display:inline-flex;flex-wrap:wrap;gap:8px;padding:6px 8px;border-radius:14px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.inventory-list{gap:8px}
+.tok,.slot{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{touch-action:manipulation}
+.leader-top{grid-template-columns:44px 1fr repeat(5,auto)}
+body{min-height:100dvh}
+@media (hover:none){.slot.pickable:hover,.tok:hover,.btn-primary:hover{transform:none}.slot.mystery.pickable:hover .crate{animation:none}}
+
 @media (max-width:900px){
   .home,.lobby,.results-head{grid-template-columns:1fr}.home-art{order:-1}.stall{max-width:340px}
-  .draft,.placement{grid-template-columns:1fr}.side{order:2}
+  .draft{grid-template-columns:1fr}.side{order:2}
   .leader-top{grid-template-columns:34px 1fr auto;row-gap:10px}.leader-top .stat:not(.total){display:none}
+  /* inventar je uvijek na dohvat ruke dok raspoređuješ po receptima */
+  .placement{display:block}
+  .placement .side{position:sticky;bottom:0;z-index:20;margin:14px -5vw 0}
+  .placement .panel.inv{border-radius:18px 18px 0 0;border-bottom:0;background:#1d1c45f7;backdrop-filter:blur(8px);box-shadow:0 -12px 30px #000a;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+  .placement .section-title{margin-bottom:8px}
+  .inventory-list{min-height:52px;max-height:30vh;overflow-y:auto;margin-bottom:10px;padding:4px}
+  .placement .btn{padding:13px 18px}
+  .toast{bottom:150px}
 }
 @media (max-width:560px){
-  .screen{padding:58px 14px 40px}
-  .market-grid{grid-template-columns:repeat(3,1fr);gap:10px}.stall-body{padding:30px 12px 16px}
-  .game-bar{flex-wrap:wrap}.round-step{width:28px;height:28px;font-size:12px}.room-code{display:none}
-  .tok{width:48px;height:56px}
+  .lights{height:30px;background:radial-gradient(circle at 50% 14px,#ffd98a 0 2.5px,#ffb34755 3px 7px,transparent 8px) 0 0/44px 30px repeat-x}.lights::before{display:none}
+  .screen{padding:38px 12px calc(28px + env(safe-area-inset-bottom,0px));min-height:100dvh}
+  .placement .side{margin:12px -12px 0}
+  .wordmark{font-size:clamp(46px,15vw,64px);margin-bottom:14px}.lede{font-size:16px;margin-bottom:20px}
+  .home{gap:20px}.home-art{order:2}.stall{max-width:300px}.stall-shelf{padding:44px 12px 18px;gap:8px}.mini-tile{width:50px;height:62px;font-size:24px}.crate.big{width:78px;height:78px}
+  .hero-actions .btn{flex:1}.join-form input{flex:1;width:auto}
+  .bar{margin-bottom:12px}.game-bar{flex-wrap:nowrap}.game-bar .mini-brand{display:none}.round-track{gap:5px}.round-step{width:28px;height:28px;font-size:12px}.room-code{display:none}
+  .clock{width:40px;height:40px}.clock b{font-size:14px}
+  .turn{margin:2px 0 12px;gap:8px}.h2s{font-size:22px}.turn .muted{font-size:13px;line-height:1.35}.turn-badge{font-size:13px;padding:8px 14px}
+  .chefs-bar{gap:8px;margin-bottom:12px}.chef{padding:8px 10px;gap:8px;border-radius:14px;align-items:flex-start}
+  .chef-em{font-size:24px}.chef-txt strong{font-size:13px}.chef-txt small{font-size:11px}.chef-pts{font-size:17px}
+  .draft{gap:14px}.stall-body{padding:26px 8px 12px}.awning.slim{height:16px}
+  .market-grid{grid-template-columns:repeat(5,1fr);gap:8px}
+  .tile{border-radius:11px;gap:2px}.tile .em{font-size:25px}.tile .nm{font-size:9.5px}
+  .coin{min-width:24px;height:24px;top:-6px;right:-6px;font-size:12px;border-width:2px}
+  .slot{border-radius:11px}.slot .crate{border-radius:11px}.slot .crate span{font-size:26px}.slot .tag{display:none}
+  .risk{margin-top:18px;padding:12px}.risk-title{font-size:12.5px}.risk-legend{margin-top:26px;gap:10px;font-size:11.5px}
+  .panel{padding:14px;border-radius:16px}.side{gap:12px}.q{width:24px;height:24px;border-radius:8px;font-size:11px}
+  .section-title h3{font-size:19px}#place-hint{font-size:12.5px}
+  .recipe-grid{gap:10px}.recipe{padding:12px;border-radius:16px}.recipe-emoji{width:44px;height:44px;font-size:26px;border-radius:12px}.recipe-head strong{font-size:15.5px}
+  .stamp{font-size:12px;padding:1px 8px;right:10px;top:8px}
+  .grp{gap:6px;padding:5px 6px}.drop{gap:6px;min-height:50px}
+  .tok{width:44px;height:52px;font-size:22px;border-radius:10px}.tok b{min-width:21px;height:21px;font-size:11px;right:-5px;top:-5px}
+  .opponents{grid-template-columns:1fr;gap:10px;margin-top:18px}.opp{padding:12px}
+  .reveal-inner{width:150px;height:200px}.reveal-front .em{font-size:64px}.reveal-front .big{font-size:46px}.reveal p{font-size:21px}
+  .modal{padding:12px}.modal-card{padding:22px 18px;border-radius:20px;max-height:88dvh}
+  .results-head{gap:30px}.winner-card{padding:20px 22px}.leader{padding:14px}.leader-name{font-size:17px}.stat.total{font-size:24px}.brow{flex-direction:column;gap:4px}.brow .pts{text-align:left}
+  .player-row{padding:12px}.lobby{margin-top:14px;gap:22px}.lobby-aside{padding:20px}.lobby-actions .btn{flex:1}
+  .room-chip strong{font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

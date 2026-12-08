@@ -3,7 +3,7 @@ const http = require("http");
 const { Server } = require("socket.io");
 const crypto = require("crypto");
 const path = require("path");
-const { recipeComplete, scorePlayer, splitMarket } = require("./scoring");
+const { CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scorePlayer, splitMarket } = require("./scoring");
 
 const app = express();
 const server = http.createServer(app);
@@ -65,7 +65,7 @@ const activePlayers = room => room.players.filter(p => p.connected && !p.abandon
 
 function publicRecipe(r, full) {
   const base = { id: r.id, name: r.name, emoji: r.emoji, ingredients: [...r.ingredients] };
-  if (full) return { ...base, items: r.items.map(i => ({ ...i })) };
+  if (full) return { ...base, items: sortByTypes(r.items, r.ingredients) };
   // protivnik vidi napredak, ali ne i konkretne vrijednosti dok partija traje
   return { ...base, filled: r.ingredients.filter(t => r.items.some(i => i.type === t)),
     itemCount: r.items.length, complete: recipeComplete(r) };
@@ -76,7 +76,11 @@ function publicPlayer(room, p, viewerToken) {
     id: p.id, name: p.name, connected: p.connected, abandoned: !!p.abandoned, ready: p.ready,
     isHost: p.isHost, isYou: own, locked: !!p.locked, inventoryCount: p.inventory.length,
     recipes: p.recipes.map(r => publicRecipe(r, own || done)),
-    inventory: own ? [...p.inventory] : undefined, score: p.score || null
+    inventory: own ? sortByTypes(p.inventory) : undefined, score: p.score || null,
+    // kuhari su tajni dok traje partija; vlasnik vidi svoje i trenutne bodove (Inspektor se računa tek na kraju)
+    chefs: own || done ? (p.chefs || []).map(id => { const c = chefById(id);
+      return { id: c.id, name: c.name, emoji: c.emoji, desc: c.desc,
+        points: own && !done ? chefPoints(c, p, [], { final: false }) : undefined }; }) : undefined
   };
 }
 function snapshot(room, viewerToken) {
@@ -137,6 +141,7 @@ function doPick(room, picker, entryId) {
   if (idx < 0) return false;
   const [entry] = room.market.splice(idx, 1);
   picker.inventory.push(entry.item);
+  if (entry.hidden) picker.boxesOpened = (picker.boxesOpened || 0) + 1;
   room.taken.push({ item: entry.item, wasHidden: entry.hidden, playerId: picker.id, playerName: picker.name });
   room.lastPick = { seq: room.taken.length, round: room.round, playerId: picker.id, item: entry.item, wasHidden: entry.hidden };
   room.draftIndex += 1;
@@ -164,7 +169,7 @@ function armDraft(room) {
 function finishGame(room) {
   clearTimer(room); clearPickTimer(room);
   room.phase = "finished"; room.deadline = null;
-  room.players.forEach(p => { p.score = scorePlayer(p); });
+  room.players.forEach(p => { p.score = scorePlayer(p, room.players.filter(o => o !== p)); });
   const n = room.players.length;
   room.results = room.players.map((p, i) => ({
     id: p.id, name: p.name, abandoned: !!p.abandoned, ...p.score,
@@ -248,9 +253,11 @@ io.on("connection", socket => {
     if (room.players.length < 2) return sendError(socket, "Potrebna su najmanje dva igrača.");
     if (room.players.some(x => !x.connected)) return sendError(socket, "Svi igrači moraju biti povezani.");
     if (room.players.some(x => !x.ready && !x.isHost)) return sendError(socket, "Svi igrači moraju biti spremni.");
-    const pool = shuffle(RECIPES);
+    const pool = shuffle(RECIPES), chefPool = shuffle(CHEFS.map(c => c.id));
     room.players.forEach((player, i) => {
       player.recipes = pool.slice(i * 3, i * 3 + 3).map(r => ({ ...r, ingredients: [...r.ingredients], items: [] }));
+      player.chefs = chefPool.slice(i * 2, i * 2 + 2); // svaki igrač dobija 2 različita kuhara
+      player.boxesOpened = 0;
       player.inventory = [];
     });
     room.round = 1; room.priority = 0; beginRound(room);
