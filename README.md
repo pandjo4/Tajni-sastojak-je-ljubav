@@ -1,6 +1,6 @@
-# Chef's Market
+# Tajni recept je ljubav
 
-Multiplayer kuharska igra za 2–3 igrača (HTML, CSS, vanilla JS, Node.js, Express, Socket.IO).
+Multiplayer kuharska igra za 2-3 igrača (HTML, CSS, vanilla JS, Node.js, Express, Socket.IO).
 
 ## Šta je novo u v2
 - **Tajne gajbe:** svaka runda prikazuje 6 otkrivenih namirnica i 4 skrivene. Skrivene su uvijek 2 najvrjednije i 2 najjeftinije od 10 izvučenih. Server šalje klijentu samo neprozirne ID-ove, pa se tip i vrijednost ne mogu iščitati prije otvaranja. Igrač vidi raspon ("vrijede ≥ X" / "≤ Y"), ali ne zna koja je koja.
@@ -20,7 +20,7 @@ Multiplayer kuharska igra za 2–3 igrača (HTML, CSS, vanilla JS, Node.js, Expr
 ## Pokretanje lokalno
 1. Node.js 18+.
 2. `npm install`
-3. `npm start` pa otvori `http://localhost:3000` u 2–3 prozora.
+3. `npm start` pa otvori `http://localhost:3000` u 2-3 prozora.
 
 ## GitHub i Render
 1. Napravi GitHub repozitorij i postavi cijeli sadržaj ovog foldera (`node_modules` se ignoriše).
@@ -29,7 +29,7 @@ Multiplayer kuharska igra za 2–3 igrača (HTML, CSS, vanilla JS, Node.js, Expr
 4. Koristi tačno jednu instancu (sobe žive u memoriji servera). Na free planu server "zaspi" nakon neaktivnosti, a restart briše aktivne sobe.
 
 ## Pravila
-- 6 rundi, 10 namirnica po rundi (60 jedinstvenih figurica, 6 vrsta, vrijednosti 1–10).
+- 6 rundi, 10 namirnica po rundi (60 jedinstvenih figurica, 6 vrsta, vrijednosti 1-10).
 - Završen recept: +15 (3 vrste) ili +20 (4 vrste). Tri ili više iste vrste u receptu: +15 po vrsti.
 - Neraspoređene namirnice oduzimaju bodove jednake vrijednosti. Neriješeno odlučuje prioritet iz šeste runde.
 
@@ -49,3 +49,11 @@ Multiplayer kuharska igra za 2–3 igrača (HTML, CSS, vanilla JS, Node.js, Expr
 - Izbor koji je odabran, ali nezaključan kad se pritisne „Gotov sam“ ili istekne vrijeme, zaključava se automatski. Runde s dvobojem imaju 45 s za raspoređivanje.
 
 Pravila su u `scoring.js` (`duelCompare`, `resolveDuel`) i pokrivena testovima: `npm test`.
+
+
+## v5: glatkoća i preimenovanje
+- Igra se sada zove **Tajni recept je ljubav** (naslov, stranica, README, health endpoint).
+- **Trenutni odziv:** izbor s pijace se odmah označi i zaštićen je od dvostrukog dodira; uzeta namirnica ostavlja prazno mjesto, pa se ostale ne pomjeraju. Premještanje namirnica među receptima i inventarom prikazuje se odmah, a server samo potvrđuje (ack), bez titranja i vraćanja unazad.
+- **Tajmer za izbor u draftu:** svaki igrač ima 30 s da izabere namirnicu. Ako ne stigne, server bira umjesto njega (nasumično među otkrivenim) pa partija nikad ne zastane. Vrijeme se mijenja varijablom okruženja `PICK_MS` (u milisekundama), a `PICK_MS=0` isključuje tajmer.
+- Glatki prijelazi među ekranima, automatsko skrolanje na vrh pri promjeni faze, brži prikaz otvorene gajbe.
+- HTML, CSS i JS se provjeravaju pri svakom učitavanju (ETag), pa nova verzija stiže odmah nakon deploya.

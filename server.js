@@ -11,9 +11,10 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 const PORT = process.env.PORT || 3000;
 
-app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
-app.use("/assets", express.static(path.join(__dirname, "public", "assets"), { maxAge: "1d" }));
-app.get("/health", (_req, res) => res.json({ ok: true, game: "CHEF'S MARKET" }));
+app.use("/assets", express.static(path.join(__dirname, "public", "assets"), { maxAge: "7d", immutable: false }));
+// html/css/js se uvijek provjeravaju (ETag), pa nova verzija stiže odmah nakon deploya
+app.use(express.static(path.join(__dirname, "public"), { maxAge: 0, etag: true }));
+app.get("/health", (_req, res) => res.json({ ok: true, game: "Tajni recept je ljubav" }));
 
 const PLACEMENT_MS = 30000;
 const DUEL_PLACEMENT_MS = 45000;                          // u rundama s dvobojem treba više vremena
@@ -21,6 +22,8 @@ const DUEL_REVEAL_MS = Number(process.env.DUEL_REVEAL_MS) || 9000; // koliko tra
 const AUTOPICK_DISCONNECTED_MS = 12000; // koliko čekamo igrača koji je izgubio vezu prije automatskog izbora
 const ABANDON_MS = 90000;               // nakon ovoga se igrač smatra trajno napustio partiju
 const LOBBY_DROP_MS = 20000;
+// koliko jedan igrač ima za izbor namirnice u draftu; ako ne stigne, server bira umjesto njega (0 isključuje)
+const PICK_MS = process.env.PICK_MS !== undefined ? Number(process.env.PICK_MS) : 30000;
 const ROOM_IDLE_MS = 10 * 60000;
 
 const INGREDIENTS = ["carrot", "bread", "cheese", "meat", "fish", "mushroom"];
@@ -100,6 +103,7 @@ function snapshot(room, viewerToken) {
     hint: room.hint, taken: room.taken.map(t => ({ ...t })), lastPick: room.lastPick,
     draftIndex: room.draftIndex, draftOrder: room.draftOrder, currentPickerId: picker ? picker.id : null,
     picksMade: room.draftIndex, deadlineAt: room.deadline, serverNow: Date.now(),
+    pickDeadlineAt: room.phase === "draft" ? room.pickDeadline || null : null, pickMs: PICK_MS,
     priority: room.priority, results: room.results || null, placementMs: placementMs(room),
     duel: { startRound: 4, active: isDuelRound(room.round) && room.phase !== "draft" && room.phase !== "lobby", last: room.lastDuel || null, log: room.duelLog },
     you: viewer ? { id: viewer.id, name: viewer.name } : null
@@ -110,7 +114,7 @@ function broadcast(room) {
   room.players.forEach(p => { if (p.socketId && p.connected) io.to(p.socketId).emit("state", snapshot(room, p.token)); });
 }
 function clearTimer(room) { if (room.timer) clearTimeout(room.timer); room.timer = null; }
-function clearPickTimer(room) { if (room.pickTimer) clearTimeout(room.pickTimer); room.pickTimer = null; }
+function clearPickTimer(room) { if (room.pickTimer) clearTimeout(room.pickTimer); room.pickTimer = null; room.pickSig = null; room.pickDeadline = null; }
 
 function startPlacement(room) {
   clearTimer(room); clearPickTimer(room);
@@ -173,7 +177,7 @@ function beginRound(room) {
   room.hint = hint; room.taken = []; room.lastPick = null;
   room.draftIndex = 0; room.draftOrder = currentDraftOrder(room);
   room.phase = "draft"; room.deadline = null;
-  broadcast(room); armDraft(room);
+  armDraft(room); broadcast(room);
 }
 function doPick(room, picker, entryId) {
   const idx = room.market.findIndex(m => m.id === entryId);
@@ -186,23 +190,32 @@ function doPick(room, picker, entryId) {
   room.draftIndex += 1;
   clearPickTimer(room);
   if (room.draftIndex >= 10) startPlacement(room);
-  else { broadcast(room); armDraft(room); }
+  else { armDraft(room); broadcast(room); }
   return true;
 }
-// Ako je na redu igrač koji je offline/napustio partiju, server bira umjesto njega.
+// Ako je na redu igrač koji je offline/napustio partiju, server bira umjesto njega brzo.
+// Ako je igrač tu, ali ne bira, server bira umjesto njega kad istekne PICK_MS, da partija nikad ne zastane.
 function armDraft(room) {
-  clearPickTimer(room);
-  if (room.phase !== "draft") return;
+  if (room.phase !== "draft") return clearPickTimer(room);
   const picker = room.players[room.draftOrder[room.draftIndex]];
-  if (!picker || (picker.connected && !picker.abandoned)) return;
-  const delay = picker.abandoned ? 700 : AUTOPICK_DISCONNECTED_MS;
+  if (!picker) return clearPickTimer(room);
+  const offline = !(picker.connected && !picker.abandoned);
+  const delay = offline ? (picker.abandoned ? 700 : AUTOPICK_DISCONNECTED_MS) : PICK_MS;
+  const sig = `${room.round}:${room.draftIndex}:${picker.id}:${offline ? (picker.abandoned ? 2 : 1) : 0}`;
+  if (room.pickTimer && room.pickSig === sig) return; // isti red, isti status: tajmer ostaje
+  clearPickTimer(room);
+  if (!delay) return;
+  room.pickSig = sig;
+  room.pickDeadline = offline ? null : Date.now() + delay;
   room.pickTimer = setTimeout(() => {
     if (room.phase !== "draft") return;
     const cur = room.players[room.draftOrder[room.draftIndex]];
-    if (cur !== picker || (picker.connected && !picker.abandoned)) return;
+    if (cur !== picker) return;
     const pool = room.market.filter(m => !m.hidden);
-    const choice = (pool.length ? pool : room.market)[crypto.randomInt((pool.length ? pool : room.market).length)];
-    doPick(room, picker, choice.id);
+    const src = pool.length ? pool : room.market;
+    if (!src.length) return;
+    if (!offline && picker.socketId) io.to(picker.socketId).emit("notice", { type: "info", message: "Vrijeme za izbor je isteklo, namirnicu je izabrao server." });
+    doPick(room, picker, src[crypto.randomInt(src.length)].id);
   }, delay);
 }
 function finishGame(room) {
@@ -312,7 +325,9 @@ io.on("connection", socket => {
     if (!doPick(room, picker, String(itemId))) sendError(socket, "Ova namirnica više nije dostupna.");
   });
 
-  socket.on("moveIngredient", ({ itemId, fromRecipeId, toRecipeId }) => {
+  // klijent šalje potvrdu (ack) tek kad je server obradio potez i poslao novo stanje, pa može glatko prikazati potez odmah
+  socket.on("moveIngredient", (payload, ack) => { handleMove(socket, payload || {}); if (typeof ack === "function") ack(); });
+  function handleMove(socket, { itemId, fromRecipeId, toRecipeId }) {
     const room = roomOf(socket); if (!room || room.phase !== "placement") return;
     const player = playerOf(room, socket); if (!player || player.locked) return;
     let item, source;
@@ -340,7 +355,7 @@ io.on("connection", socket => {
       if (!target.items.some(x => x.id === itemId)) target.items.push(item);
     }
     broadcast(room);
-  });
+  }
 
   // Dvoboj, korak 1: tajno odaberi namirnicu iz inventara (itemId = null vraća je u inventar).
   socket.on("stageDuel", ({ itemId }) => {
@@ -404,11 +419,11 @@ function disconnectPlayer(socket, explicit) {
       player.abandoned = true; player.locked = true;
       pickHost(room);
       if (room.phase === "placement" && activePlayers(room).length && activePlayers(room).every(x => x.locked)) return finishPlacement(room);
-      broadcast(room); armDraft(room);
+      armDraft(room); broadcast(room);
     };
     if (explicit) abandon(); else player.abandonTimer = setTimeout(abandon, ABANDON_MS);
   }
-  if (room.players.length) { pickHost(room); broadcast(room); armDraft(room); }
+  if (room.players.length) { pickHost(room); armDraft(room); broadcast(room); }
 }
 
 setInterval(() => {
@@ -420,5 +435,5 @@ setInterval(() => {
   }
 }, 60000).unref();
 
-if (require.main === module) server.listen(PORT, () => console.log(`CHEF'S MARKET listening on ${PORT}`));
+if (require.main === module) server.listen(PORT, () => console.log(`Tajni recept je ljubav radi na portu ${PORT}`));
 module.exports = { server, io, rooms };

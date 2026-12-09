@@ -24,7 +24,7 @@ h1,h2,h3{margin:0}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 
 .screen{max-width:1240px;margin:0 auto;padding:64px 5vw 56px;min-height:100vh}
-.wordmark{font:800 clamp(56px,9vw,116px)/.88 var(--display);letter-spacing:-.045em;color:var(--cream);margin:0 0 22px;text-shadow:0 4px 0 #ff8a1f55}
+.wordmark{font:800 clamp(38px,6.6vw,80px)/.92 var(--display);letter-spacing:-.045em;color:var(--cream);margin:0 0 22px;text-shadow:0 4px 0 #ff8a1f55}
 .wordmark.small{font-size:clamp(44px,6vw,76px);margin:0}
 .h2{font:800 clamp(34px,4.4vw,52px)/1 var(--display);letter-spacing:-.03em}
 .h2s{font:800 clamp(24px,3vw,34px)/1.05 var(--display);letter-spacing:-.025em}
@@ -72,7 +72,7 @@ input:focus{border-color:var(--lantern);box-shadow:0 0 0 4px #ffb34726}
 
 /* gornja traka */
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
-.mini-brand{font:800 18px var(--display);letter-spacing:-.02em}
+.mini-brand{font:800 18px var(--display);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .room-chip{background:#ffffff12;border:1.5px dashed #ffffff40;border-radius:12px;padding:9px 14px;display:flex;gap:10px;align-items:center}
 .room-chip strong{font:800 20px var(--display);letter-spacing:.18em;color:var(--lantern)}.room-chip span{font-size:12px;color:var(--mist)}
 .round-track{display:flex;gap:8px}
@@ -256,7 +256,7 @@ body{min-height:100dvh}
   .lights{height:30px;background:radial-gradient(circle at 50% 14px,#ffd98a 0 2.5px,#ffb34755 3px 7px,transparent 8px) 0 0/44px 30px repeat-x}.lights::before{display:none}
   .screen{padding:38px 12px calc(28px + env(safe-area-inset-bottom,0px));min-height:100dvh}
   .placement .side{margin:12px -12px 0}
-  .wordmark{font-size:clamp(46px,15vw,64px);margin-bottom:14px}.lede{font-size:16px;margin-bottom:20px}
+  .wordmark{font-size:clamp(34px,11.5vw,52px);margin-bottom:14px}.lede{font-size:16px;margin-bottom:20px}
   .home{gap:20px}.home-art{order:2}.stall{max-width:300px}.stall-shelf{padding:44px 12px 18px;gap:8px}.mini-tile{width:50px;height:62px;font-size:24px}.crate.big{width:78px;height:78px}
   .hero-actions .btn{flex:1}.join-form input{flex:1;width:auto}
   .bar{margin-bottom:12px}.game-bar{flex-wrap:nowrap}.game-bar .mini-brand{display:none}.round-track{gap:5px}.round-step{width:28px;height:28px;font-size:12px}.room-code{display:none}
@@ -518,3 +518,28 @@ body{min-height:100dvh}
 
 #duel-quick{margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
 #duel-quick .mstar{color:#3a1800;filter:none;width:20px;height:20px}
+
+
+/* =====================================================================
+   v5: glatkoća
+   ===================================================================== */
+.screen{animation:screenin .38s cubic-bezier(.2,.8,.3,1) both}
+@keyframes screenin{from{opacity:0;transform:translateY(10px)}}
+html{scroll-behavior:smooth}
+
+/* izbor s pijace: odmah reaguje, a prazno mjesto ostaje na svom mjestu */
+.slot{transition:transform .18s cubic-bezier(.2,.9,.3,1.2),opacity .2s,filter .2s}
+.market-grid.busy .slot{pointer-events:none}
+.slot.taking{transform:translateY(-10px) scale(.92)!important;opacity:.55;filter:saturate(.7)}
+.slot.gone{border:2px dashed #ffffff1a;background:#0b0c2226;pointer-events:none}
+.slot.gone.fresh{animation:vacate .55s ease-out}
+@keyframes vacate{from{background:#ffb34740;border-color:var(--lantern);transform:scale(1.06)}}
+
+/* ostali dodiri: kratki, ali primjetni */
+.tok,.recipe,.btn,.sticker{transition-timing-function:cubic-bezier(.2,.9,.3,1.2)}
+.recipe,.tok{will-change:transform}
+.turn-badge{transition:background .25s,color .25s,border-color .25s}
+.clock-ring{transition:stroke-dashoffset .25s linear,stroke .3s}
+.round-step{transition:background .3s,color .3s,transform .3s cubic-bezier(.2,1.5,.4,1),box-shadow .3s}
+
+@media (max-width:560px){ .mini-brand{font-size:15px} }

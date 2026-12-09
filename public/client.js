@@ -20,24 +20,26 @@ const star = (on, cls = "") => `<svg class="mstar ${on ? "on" : ""} ${cls}" view
 const stars3 = n => [0, 1, 2].map(k => star(k < n)).join("");
 Object.keys(META).forEach(t => { new Image().src = IMG(t); }); // da slike ne "iskoče" kad se tržnica otvori
 
-const saved = { get: () => { try { return JSON.parse(localStorage.getItem("chefsMarketSession") || "null"); } catch { return null; } },
-  set: v => { try { localStorage.setItem("chefsMarketSession", JSON.stringify(v)); } catch {} }, clear: () => { try { localStorage.removeItem("chefsMarketSession"); } catch {} } };
+const saved = { get: () => { try { return JSON.parse(localStorage.getItem("tajniReceptSession") || "null"); } catch { return null; } },
+  set: v => { try { localStorage.setItem("tajniReceptSession", JSON.stringify(v)); } catch {} }, clear: () => { try { localStorage.removeItem("tajniReceptSession"); } catch {} } };
 let state = null, clockOffset = 0, selected = null, toastTimer = null, skipArmed = false, skipTimer = null;
 let seenPick = null, seenDuel = null, marketKey = null, prevPlaced = new Set(), prevComplete = null, firstState = true, confettiDone = false;
 let chefHTML = "", chefPop = "", chefPts = {}, chefSeenAt = 0;
+let pendingMoves = 0, pendingSince = 0, slotOrder = [], prevMarketIds = new Set();
 
 // lampioni
 (function(){ const l = document.querySelector(".lights"); l.style.setProperty("--n", Math.ceil(innerWidth/58)); })();
 
 const myPlayer = () => state && state.players.find(p => p.isYou);
 function showScreen(id){ screens.forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0,0); }
+const resync = () => { const s = saved.get(); if (s && s.code && s.token) socket.emit("resume", s); };
 function toast(msg, err){ const el = $("toast"); el.textContent = msg; el.classList.toggle("error", !!err); el.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800); }
-const playerName = () => $("player-name").value.trim() || localStorage.getItem("chefsMarketName") || "Chef";
+const playerName = () => $("player-name").value.trim() || localStorage.getItem("tajniReceptName") || "Kuhar";
 
 // --- početna
-$("player-name").value = localStorage.getItem("chefsMarketName") || "";
-$("player-name").addEventListener("input", e => localStorage.setItem("chefsMarketName", e.target.value.trim()));
+$("player-name").value = localStorage.getItem("tajniReceptName") || "";
+$("player-name").addEventListener("input", e => localStorage.setItem("tajniReceptName", e.target.value.trim()));
 $("create-btn").onclick = () => socket.emit("createRoom", { name: playerName() });
 $("join-toggle").onclick = () => { $("join-form").classList.toggle("hidden"); $("room-code-input").focus(); };
 $("join-btn").onclick = joinRoom;
@@ -75,15 +77,24 @@ socket.on("connect", () => {
   $("conn").classList.add("hidden");
   const s = saved.get(); if (s && s.code && s.token) socket.emit("resume", s);
 });
-socket.on("disconnect", () => $("conn").classList.remove("hidden"));
+socket.on("disconnect", () => { pendingMoves = 0; $("conn").classList.remove("hidden"); });
 socket.io.on("reconnect_attempt", () => $("conn").classList.remove("hidden"));
 socket.on("resumeFailed", () => { saved.clear(); state = null; showScreen("home-screen"); toast("Prethodna soba više ne postoji.", true); });
 socket.on("joined", d => { saved.set({ code: d.code, token: d.token, playerId: d.playerId }); });
-socket.on("notice", d => toast(d.message, true));
+socket.on("notice", d => {
+  toast(d.message, d.type !== "info");
+  const g = $("market-grid"); if (g) { g.classList.remove("busy"); g.querySelectorAll(".taking").forEach(e => e.classList.remove("taking")); }
+  if (d.type === "info") return;
+  pendingMoves = 0;
+  if (state && (state.phase === "placement" || state.phase === "draft")) resync();
+});
 socket.on("state", next => {
   clockOffset = Date.now() - next.serverNow;
   const prev = state; state = next;
   if (next.round !== (prev && prev.round)) { selected = null; skipArmed = false; }
+  // dok su potezi u letu, ekran već pokazuje novi raspored; nema vraćanja unazad i ponovnog iscrtavanja
+  if (pendingMoves > 0 && Date.now() - pendingSince < 2500 && prev && prev.phase === "placement" && next.phase === "placement" && prev.round === next.round) return;
+  if (prev && prev.phase !== next.phase && prev.phase !== "lobby" && (next.phase === "placement" || next.phase === "draft")) window.scrollTo({ top: 0, behavior: "smooth" });
   if (next.phase === "lobby") { showScreen("lobby-screen"); renderLobby(); }
   else if (next.phase === "finished") { if (!prev || prev.phase !== "finished") showScreen("results-screen"); renderResults(); }
   else { if (!prev || prev.phase === "lobby" || prev.phase === "finished") { showScreen("game-screen"); chefSeenAt = Date.now(); } renderGame(prev); }
@@ -141,7 +152,7 @@ function renderGame(prev){
   const badge = $("turn-badge");
   badge.className = "turn-badge" + (myTurn ? " you" : "");
   badge.textContent = draft ? (myTurn ? "Tvoj red: biraj!" : `Na redu: ${picker ? picker.name : "…"}`) : reveal ? "Otkrivanje dvoboja" : (me.locked ? "Čekaš ostale" : "Raspoređuješ");
-  $("clock").classList.toggle("hidden", state.phase !== "placement");
+  $("clock").classList.toggle("hidden", !(state.phase === "placement" || (draft && state.pickDeadlineAt)));
   if (draft) renderDraft(me, picker, myTurn); else renderPlacement(me);
   renderMichelin();
   renderChefs(me);
@@ -151,13 +162,25 @@ function renderGame(prev){
 
 function renderDraft(me, picker, myTurn){
   const key = state.round; const entering = key !== marketKey; marketKey = key;
-  const grid = $("market-grid"); grid.classList.toggle("enter", entering);
-  grid.innerHTML = state.market.map((m, i) => {
+  const grid = $("market-grid"); grid.classList.toggle("enter", entering); grid.classList.remove("busy");
+  // mjesta ostaju gdje jesu: uzeta namirnica ostavlja prazno mjesto, pa se ništa ne pomjera
+  if (entering) { slotOrder = state.market.map(m => m.id); prevMarketIds = new Set(slotOrder); }
+  state.market.forEach(m => { if (!slotOrder.includes(m.id)) slotOrder.push(m.id); });
+  const byId = new Map(state.market.map(m => [m.id, m]));
+  const nowIds = new Set(state.market.map(m => m.id));
+  grid.innerHTML = slotOrder.map((id, i) => {
+    const m = byId.get(id);
+    if (!m) return `<div class="slot gone ${prevMarketIds.has(id) ? "fresh" : ""}" style="--i:${i}" aria-hidden="true"></div>`;
     const can = myTurn ? "pickable" : "";
     if (m.hidden) return `<button class="slot mystery ${can}" style="--i:${i}" data-pick="${m.id}" ${myTurn ? "" : "disabled"} aria-label="Tajna gajba"><div class="crate"><span>?</span></div><span class="tag">tajna gajba</span></button>`;
     return `<button class="slot ${can}" style="--i:${i}" data-pick="${m.id}" ${myTurn ? "" : "disabled"} aria-label="${meta(m.type)[1]} ${m.value} bodova">${tileHTML(m)}</button>`;
   }).join("");
-  grid.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { socket.emit("pickIngredient", { itemId: b.dataset.pick }); });
+  prevMarketIds = nowIds;
+  grid.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
+    if (grid.classList.contains("busy")) return;       // zaštita od dvostrukog dodira
+    grid.classList.add("busy"); b.classList.add("taking"); // odmah pokaži da je izbor primljen
+    socket.emit("pickIngredient", { itemId: b.dataset.pick });
+  });
   const h = state.hint;
   if (h) {
     const hiddenLeft = state.market.filter(m => m.hidden).length;
@@ -276,19 +299,42 @@ function renderDuel(me, selItem, duelOn){
     </div>`;
 }
 
+// --- glatki potezi: raspored se mijenja odmah na ekranu, server samo potvrđuje (isto sortiranje kao na serveru)
+const TYPE_ORDER = ["carrot", "bread", "cheese", "meat", "fish", "mushroom"];
+const sortTypes = (items, order = TYPE_ORDER) => { const rank = t => { const k = order.indexOf(t); return k < 0 ? order.length : k; };
+  return [...items].sort((a, b) => rank(a.type) - rank(b.type) || b.value - a.value || String(a.id).localeCompare(String(b.id))); };
+function moveItem(itemId, from, to){
+  const me = myPlayer();
+  if (!me || me.locked || !state || state.phase !== "placement") return;
+  from = from === "" || from === undefined ? null : from; to = to === undefined ? null : to;
+  const src = from === null ? null : me.recipes.find(r => r.id === from);
+  const item = from === null ? me.inventory.find(x => x.id === itemId) : src && src.items.find(x => x.id === itemId);
+  const dst = to === null ? null : me.recipes.find(r => r.id === to);
+  if (!item || (to !== null && (!dst || !dst.ingredients.includes(item.type))) || (to === null && from === null)) return;
+  if (from === null) me.inventory = me.inventory.filter(x => x.id !== itemId); else src.items = src.items.filter(x => x.id !== itemId);
+  if (dst) { dst.items.push(item); dst.items = sortTypes(dst.items, dst.ingredients); } else me.inventory.push(item);
+  me.inventory = sortTypes(me.inventory);
+  selected = null;
+  renderPlacement(me); renderMiniRecipes(me);
+  pendingMoves++; pendingSince = Date.now();
+  socket.emit("moveIngredient", { itemId, fromRecipeId: from, toRecipeId: to }, () => {
+    if (--pendingMoves <= 0) { pendingMoves = 0; if (state && state.phase === "placement") renderGame(); }
+  });
+}
+
 function wirePlacement(me){
   document.querySelectorAll(".tok").forEach(t => {
     t.onclick = () => { const from = t.dataset.from;
       if (from === "duel") { if (!me.duelLocked) socket.emit("stageDuel", { itemId: null }); return; }
-      if (from !== "") { socket.emit("moveIngredient", { itemId: t.dataset.item, fromRecipeId: Number(from), toRecipeId: null }); selected = null; }
+      if (from !== "") { moveItem(t.dataset.item, Number(from), null); }
       else { selected = selected && selected.itemId === t.dataset.item ? null : { itemId: t.dataset.item, from: null }; renderPlacement(myPlayer()); } };
     t.ondragstart = e => { e.dataTransfer.setData("text/plain", JSON.stringify({ itemId: t.dataset.item, from: t.dataset.from })); e.dataTransfer.effectAllowed = "move"; };
   });
   document.querySelectorAll(".recipe").forEach(card => {
-    card.onclick = e => { if (e.target.closest(".tok") || !selected) return; socket.emit("moveIngredient", { itemId: selected.itemId, fromRecipeId: selected.from, toRecipeId: Number(card.dataset.recipe) }); selected = null; };
+    card.onclick = e => { if (e.target.closest(".tok") || !selected) return; moveItem(selected.itemId, selected.from, Number(card.dataset.recipe)); };
     card.ondragover = e => { e.preventDefault(); card.classList.add("drag-over"); };
     card.ondragleave = () => card.classList.remove("drag-over");
-    card.ondrop = e => { e.preventDefault(); card.classList.remove("drag-over"); const d = safeParse(e.dataTransfer.getData("text/plain")); if (d && d.from !== "duel") socket.emit("moveIngredient", { itemId: d.itemId, fromRecipeId: d.from === "" ? null : Number(d.from), toRecipeId: Number(card.dataset.recipe) }); };
+    card.ondrop = e => { e.preventDefault(); card.classList.remove("drag-over"); const d = safeParse(e.dataTransfer.getData("text/plain")); if (d && d.from !== "duel") moveItem(d.itemId, d.from === "" ? null : Number(d.from), Number(card.dataset.recipe)); };
   });
   // dvoboj: dodir ili prevlačenje iz inventara u zonu; zaključavanje posebnim dugmetom
   const slot = $("duel-slot");
@@ -305,7 +351,7 @@ function wirePlacement(me){
   inv.ondrop = e => { e.preventDefault(); inv.classList.remove("drag-over"); const d = safeParse(e.dataTransfer.getData("text/plain"));
     if (!d) return;
     if (d.from === "duel") { if (!me.duelLocked) socket.emit("stageDuel", { itemId: null }); }
-    else if (d.from !== "") socket.emit("moveIngredient", { itemId: d.itemId, fromRecipeId: Number(d.from), toRecipeId: null }); };
+    else if (d.from !== "") moveItem(d.itemId, Number(d.from), null); };
 }
 const safeParse = s => { try { return JSON.parse(s); } catch { return null; } };
 
@@ -324,7 +370,7 @@ function maybeReveal(){
   const r = $("reveal"); r.classList.remove("hidden");
   const clone = r.querySelector(".reveal-inner"); clone.style.animation = "none"; void clone.offsetWidth; clone.style.animation = "";
   if (lp.item.value >= 8) setTimeout(() => burst(innerWidth / 2, innerHeight / 2, 60), 900);
-  clearTimeout(maybeReveal.t); maybeReveal.t = setTimeout(() => r.classList.add("hidden"), 2600);
+  clearTimeout(maybeReveal.t); maybeReveal.t = setTimeout(() => r.classList.add("hidden"), 2300);
 }
 
 // --- Michelinov dvoboj: sve namirnice se otkrivaju istovremeno, server je već izračunao pobjednika
@@ -337,7 +383,7 @@ function maybeDuelReveal(){
   const nameOf = e => esc(e.playerName) + (e.playerId === (myPlayer() || {}).id ? " (ti)" : "");
   const cardCls = e => d.winnerId ? (e.playerId === d.winnerId ? "win" : "lose") : d.reason === "none" ? "lose" : "draw";
   const cards = d.entries.map(e => { const c = e.item ? meta(e.item.type)[2] : "#6d6a99";
-    const face = e.item ? `${pic(e.item.type)}<span class="dr-val">${e.item.value}</span><span class="dr-nm">${meta(e.item.type)[1]}</span>` : `<span class="dr-none">—</span><span class="dr-nm">bez namirnice</span>`;
+    const face = e.item ? `${pic(e.item.type)}<span class="dr-val">${e.item.value}</span><span class="dr-nm">${meta(e.item.type)[1]}</span>` : `<span class="dr-none">×</span><span class="dr-nm">bez namirnice</span>`;
     return `<div class="dr-player ${cardCls(e)}" data-id="${e.playerId}" style="--k:${PCOL[idxOf(e.playerId)]}">
       <div class="dr-name">${nameOf(e)}</div>
       <div class="dr-flip"><div class="dr-inner"><div class="dr-face dr-back">${star(true, "xl")}</div><div class="dr-face dr-front" style="--c:${c}">${face}</div></div></div>
@@ -362,9 +408,12 @@ function maybeDuelReveal(){
 
 // --- tajmer (sinhroniziran sa serverskim satom, otporan na reconnect)
 setInterval(() => {
-  if (!state || state.phase !== "placement" || !state.deadlineAt) return;
-  const total = state.placementMs || 30000;
-  const ms = Math.max(0, state.deadlineAt + clockOffset - Date.now()), s = Math.ceil(ms / 1000);
+  if (!state) return;
+  let dl, total;
+  if (state.phase === "placement" && state.deadlineAt) { dl = state.deadlineAt; total = state.placementMs || 30000; }
+  else if (state.phase === "draft" && state.pickDeadlineAt) { dl = state.pickDeadlineAt; total = state.pickMs || 30000; }
+  else return;
+  const ms = Math.max(0, dl + clockOffset - Date.now()), s = Math.ceil(ms / 1000);
   $("clock-num").textContent = s; $("clock").classList.toggle("low", s <= 8);
   $("clock-ring").style.strokeDashoffset = String(119.4 * (1 - ms / total));
 }, 200);
@@ -377,17 +426,17 @@ function renderResults(){
     <div class="rank">${i + 1}</div><div class="leader-name">${esc(p.name)}${p.abandoned ? " (odustao)" : ""}<small>${p.recipeDetails.filter(r => r.complete).length} od 3 recepta završena</small>
       <span class="leader-chefs">${(p.chefDetails || []).map(ch => `<span class="mini-sticker" title="${esc(ch.name)}">${chefPic(ch)}</span>`).join("")}</span></div>
     <div class="stat"><small>Namirnice</small>${p.ingredientPoints}</div><div class="stat"><small>Bonusi</small>+${p.completionBonus + p.setsBonus}</div><div class="stat"><small>Kuhari</small>+${p.chefBonus || 0}</div>
-    <div class="stat michelin"><small>Michelin</small><span class="stat-stars">${stars3(p.stars || 0)}</span>+${p.starBonus || 0}</div><div class="stat"><small>Inventar</small>−${p.unusedPenalty}</div><div class="stat total"><small>Ukupno</small>${p.total}</div></div>
+    <div class="stat michelin"><small>Michelin</small><span class="stat-stars">${stars3(p.stars || 0)}</span>+${p.starBonus || 0}</div><div class="stat"><small>Inventar</small>-${p.unusedPenalty}</div><div class="stat total"><small>Ukupno</small>${p.total}</div></div>
     <details><summary>Obračun po receptima</summary><div class="breakdown">
       ${p.recipeDetails.map(r => `<div class="brow"><b>${r.emoji} ${esc(r.name)}</b><span class="pts">${r.items.map(x => `<span class="rx">${pic(x.type, "mini")}${x.value}</span>`).join(" ") || "prazno"}<br>${r.ingredientPoints} + ${r.completionBonus} završetak + ${r.tripleBonus} trojke</span></div>`).join("")}
       ${(p.chefDetails || []).map(ch => `<div class="brow"><b class="brow-chef">${chefPic(ch, "mini-chef")} ${esc(ch.name)}</b><span class="pts">${esc(ch.desc)}<br>+${ch.points}</span></div>`).join("")}
       <div class="brow"><b>Michelin</b><span class="pts">${p.stars || 0} ${p.stars === 1 ? "zvjezdica" : "zvjezdice"}${p.autoWin ? " (automatska pobjeda)" : ""}<br>+${p.starBonus || 0}</span></div>
-      <div class="brow"><b>Neraspoređeno</b><span class="pts">${p.unused.map(x => `<span class="rx">${pic(x.type, "mini")}${x.value}</span>`).join(" ") || "ništa"}<br>−${p.unusedPenalty}</span></div></div></details></div>`).join("");
+      <div class="brow"><b>Neraspoređeno</b><span class="pts">${p.unused.map(x => `<span class="rx">${pic(x.type, "mini")}${x.value}</span>`).join(" ") || "ništa"}<br>-${p.unusedPenalty}</span></div></div></details></div>`).join("");
   const log = (state.duel && state.duel.log) || [];
   $("duel-history").classList.toggle("hidden", !log.length);
   $("duel-history").innerHTML = log.length ? `<h3 class="h2s">Michelinovi dvoboji</h3><div class="dh-grid">` + log.map(d => `<div class="dh-card">
     <div class="dh-head">Runda ${d.round}${d.oneBeatsTen ? '<span class="dh-tag">1 ruši 10</span>' : ""}</div>
-    <div class="dh-row">${d.entries.map(e => `<div class="dh-e ${e.playerId === d.winnerId ? "win" : ""}">${e.item ? pic(e.item.type, "mini-lg") + `<b>${e.item.value}</b>` : "<b>—</b>"}<small>${esc(e.playerName)}</small></div>`).join('<span class="dh-vs">vs</span>')}</div>
+    <div class="dh-row">${d.entries.map(e => `<div class="dh-e ${e.playerId === d.winnerId ? "win" : ""}">${e.item ? pic(e.item.type, "mini-lg") + `<b>${e.item.value}</b>` : "<b>×</b>"}<small>${esc(e.playerName)}</small></div>`).join('<span class="dh-vs">vs</span>')}</div>
     <div class="dh-res">${d.winnerId ? star(true) + " " + esc(d.winnerName) : d.reason === "cycle" ? "Začarani krug, bez pobjednika" : d.reason === "tie" ? "Neriješeno" : "Bez učesnika"}</div></div>`).join("") + "</div>" : "";
   if (!confettiDone) { confettiDone = true; setTimeout(() => { for (let k = 0; k < 4; k++) setTimeout(() => burst(innerWidth * (.2 + .2 * k), innerHeight * .3, 50), k * 260); }, 350); }
 }

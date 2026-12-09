@@ -1,7 +1,7 @@
 {
-  "name": "chefs-market",
-  "version": "4.0.0",
-  "description": "CHEF'S MARKET - multiplayer cooking board game",
+  "name": "tajni-recept-je-ljubav",
+  "version": "5.0.0",
+  "description": "Tajni recept je ljubav, multiplayer kuharska igra",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
