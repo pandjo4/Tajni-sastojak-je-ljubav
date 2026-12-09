@@ -65,7 +65,18 @@ $("lock-btn").onclick = () => {
   skipArmed = false; clearTimeout(skipTimer);
   socket.emit("lockIn", { locked: !me.locked });
 };
-$("back-home").onclick = () => { socket.emit("leaveRoom"); saved.clear(); location.reload(); };
+// Izlazak iz sobe: server briše igrača iz lobija (ili ga u toku partije označi kao napustio), pa se vraćamo na početni ekran.
+// Čekamo potvrdu servera (ack) da se poruka ne izgubi pri osvježavanju; ako veze nema, osvježava se nakon 1,2 s.
+function leaveRoom(confirmMsg){
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  let done = false;
+  const finish = () => { if (done) return; done = true; saved.clear(); location.reload(); };
+  try { socket.emit("leaveRoom", {}, finish); } catch { finish(); }
+  setTimeout(finish, 1200);
+}
+$("back-home").onclick = () => leaveRoom();
+$("leave-lobby").onclick = () => leaveRoom();
+$("leave-game").onclick = () => leaveRoom("Sigurno želiš napustiti partiju? Ne možeš se vratiti u nju, a ostali igrači nastavljaju bez tebe.");
 const openRules = () => $("rules-modal").classList.remove("hidden"), closeRules = () => $("rules-modal").classList.add("hidden");
 $("rules-open").onclick = openRules; $("rules-close").onclick = closeRules; $("rules-got-it").onclick = closeRules;
 document.querySelector(".modal-backdrop").onclick = closeRules;

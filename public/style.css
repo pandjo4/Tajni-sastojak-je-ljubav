@@ -543,3 +543,13 @@ html{scroll-behavior:smooth}
 .round-step{transition:background .3s,color .3s,transform .3s cubic-bezier(.2,1.5,.4,1),box-shadow .3s}
 
 @media (max-width:560px){ .mini-brand{font-size:15px} }
+
+/* dugmad za izlazak iz sobe */
+.btn-leave{padding:10px 16px;font-size:14px;border-radius:12px;white-space:nowrap}
+.btn-leave:hover{background:#ff5a5f26;border-color:#ff5a5f80}
+.btn-leave-mini{padding:7px 12px;font-size:13px}
+@media (max-width:560px){
+  #lobby-screen .bar{flex-wrap:wrap}
+  #lobby-screen .bar-right{width:100%;justify-content:space-between}
+  .btn-leave-mini{padding:6px 10px;font-size:12px}
+}

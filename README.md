@@ -57,3 +57,21 @@ Pravila su u `scoring.js` (`duelCompare`, `resolveDuel`) i pokrivena testovima: 
 - **Tajmer za izbor u draftu:** svaki igrač ima 30 s da izabere namirnicu. Ako ne stigne, server bira umjesto njega (nasumično među otkrivenim) pa partija nikad ne zastane. Vrijeme se mijenja varijablom okruženja `PICK_MS` (u milisekundama), a `PICK_MS=0` isključuje tajmer.
 - Glatki prijelazi među ekranima, automatsko skrolanje na vrh pri promjeni faze, brži prikaz otvorene gajbe.
 - HTML, CSS i JS se provjeravaju pri svakom učitavanju (ETag), pa nova verzija stiže odmah nakon deploya.
+
+
+## v6: balans kuhara i izlazak iz sobe
+**Balans kuhara.** Simulacija desetina hiljada partija (2 i 3 igrača) pokazala je da su Sakupljač (+15 po vrsti, ~80 bodova prosječno), Kockar (+5 po gajbi) i Kralj trojki bili znatno jači od Majstora i Perfekcionista. Vrijednosti su sada na jednom mjestu u `scoring.js` (`CHEF_VALUES`), opisi kuhara se generišu iz njih:
+
+| Kuhar | Prije | Sada |
+|---|---|---|
+| Sakupljač | +15 po vrsti (svih 6 = 90) | +4 po vrsti, svih 6 = +36 |
+| Kockar | +5 po gajbi | +3 po gajbi |
+| Kralj trojki | +10 po trojci | +7 po trojci |
+| Perfekcionista | +10 po receptu | +20 po receptu |
+| Majstor ribe / mesa | +5 po komadu | +7 po komadu |
+| Ostali majstori | +5 po komadu | +6 po komadu |
+| Inspektor | +15 po namirnici | +13 po namirnici |
+
+Nakon izmjena, udio pobjeda igrača koji drži pojedinog kuhara je u rasponu ~30-38% (3 igrača, osnovica 33%) i ~44-56% (2 igrača, osnovica 50%), umjesto ranijih ~21-75%. Ako poželiš dalje podešavati, mijenjaj samo `CHEF_VALUES`.
+
+**Izlazak iz sobe.** U lobiju je dugme „Izađi iz sobe", a u toku partije dugme „Izađi" u gornjoj traci (traži potvrdu). Izlazak iz lobija odmah uklanja igrača (host se prebacuje, prazna soba se briše). Izlazak usred partije označava igrača kao napustio, a ostali nastavljaju.

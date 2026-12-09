@@ -10,35 +10,53 @@ function sortByTypes(items, order = INGREDIENT_ORDER) {
 }
 
 // --- Specijalni kuhari ---
+// Vrijednosti na jednom mjestu (balans je podešen simulacijom desetina hiljada partija).
+const CHEF_VALUES = {
+  master: 6,            // Majstor: bodova po namirnici svoje vrste u receptima
+  masterFish: 7,        // riba se traži u samo 6 od 20 recepata, pa Majstor ribe dobija malo više po komadu
+  masterMeat: 7,        // meso je u 9 od 20 recepata
+  perfectionist: 20,    // po potpuno završenom receptu
+  gambler: 3,           // po otvorenoj tajnoj gajbi
+  triple: 7,            // po trojki iste vrste u jednom receptu (povrh osnovnih +15)
+  collectorPer: 4,      // po različitoj vrsti u receptima
+  collectorAll: 12,     // dodatno kad su pokrivene svih šest vrsta
+  inspector: 13         // po namirnici koju je protivnik ostavio u inventaru
+};
+const CV = CHEF_VALUES;
+const masterPts = type => type === "fish" ? CV.masterFish : type === "meat" ? CV.masterMeat : CV.master;
+
 const MASTERS = [
   ["carrot", "🥕", "Majstor mrkve", "mrkvu"], ["bread", "🥖", "Majstor hljeba", "hljeb"],
   ["cheese", "🧀", "Majstor sira", "sir"], ["meat", "🥩", "Majstor mesa", "meso"],
   ["fish", "🐟", "Majstor ribe", "ribu"], ["mushroom", "🍄", "Majstor gljiva", "gljive"]
 ].map(([type, emoji, name, acc]) => ({ id: "master-" + type, type, emoji, name,
-  desc: `+5 bodova za svaku ${acc} u receptima.` }));
+  desc: `+${masterPts(type)} bodova za svaku ${acc} u receptima.` }));
 
 const CHEFS = [
   ...MASTERS,
-  { id: "perfectionist", emoji: "✨", name: "Perfekcionista", desc: "+10 bodova za svaki potpuno završen recept." },
-  { id: "gambler", emoji: "🎲", name: "Kockar", desc: "+5 bodova svaki put kada otvoriš tajnu gajbu." },
-  { id: "triple-king", emoji: "👑", name: "Kralj trojki", desc: "+10 bodova za svaku trojku iste vrste u jednom receptu." },
-  { id: "collector", emoji: "🧺", name: "Sakupljač", desc: "+15 bodova za svaku različitu vrstu u tvojim receptima. Svih šest vrsta: +90." },
-  { id: "inspector", emoji: "🕵️", name: "Inspektor", desc: "Na kraju: +15 bodova za svaku namirnicu koju je protivnik ostavio u inventaru." }
+  { id: "perfectionist", emoji: "✨", name: "Perfekcionista", desc: `+${CV.perfectionist} bodova za svaki potpuno završen recept.` },
+  { id: "gambler", emoji: "🎲", name: "Kockar", desc: `+${CV.gambler} boda svaki put kada otvoriš tajnu gajbu.` },
+  { id: "triple-king", emoji: "👑", name: "Kralj trojki", desc: `+${CV.triple} bodova za svaku trojku iste vrste u jednom receptu.` },
+  { id: "collector", emoji: "🧺", name: "Sakupljač", desc: `+${CV.collectorPer} bodova za svaku različitu vrstu u tvojim receptima. Svih šest vrsta: +${6 * CV.collectorPer + CV.collectorAll}.` },
+  { id: "inspector", emoji: "🕵️", name: "Inspektor", desc: `Na kraju: +${CV.inspector} bodova za svaku namirnicu koju je protivnik ostavio u inventaru.` }
 ];
 const chefById = id => CHEFS.find(c => c.id === id);
 
 // Bodovi jednog kuhara. `opponents` treba samo Inspektoru. Vraća null ako se još ne može znati.
 function chefPoints(chef, player, opponents, { final = true } = {}) {
   const recipes = player.recipes || [];
-  if (chef.type) return 5 * recipes.reduce((n, r) => n + r.items.filter(i => i.type === chef.type).length, 0);
+  if (chef.type) return masterPts(chef.type) * recipes.reduce((n, r) => n + r.items.filter(i => i.type === chef.type).length, 0);
   switch (chef.id) {
-    case "perfectionist": return 10 * recipes.filter(recipeComplete).length;
-    case "gambler": return 5 * (player.boxesOpened || 0);
-    case "triple-king": return 10 * recipes.reduce((n, r) => {
+    case "perfectionist": return CV.perfectionist * recipes.filter(recipeComplete).length;
+    case "gambler": return CV.gambler * (player.boxesOpened || 0);
+    case "triple-king": return CV.triple * recipes.reduce((n, r) => {
       const c = {}; r.items.forEach(i => { c[i.type] = (c[i.type] || 0) + 1; });
       return n + Object.values(c).filter(k => k >= 3).length; }, 0);
-    case "collector": return 15 * new Set(recipes.flatMap(r => r.items.map(i => i.type))).size;
-    case "inspector": return final ? 15 * (opponents || []).reduce((n, o) => n + (o.inventory || []).length, 0) : null;
+    case "collector": {
+      const kinds = new Set(recipes.flatMap(r => r.items.map(i => i.type))).size;
+      return CV.collectorPer * kinds + (kinds >= 6 ? CV.collectorAll : 0);
+    }
+    case "inspector": return final ? CV.inspector * (opponents || []).reduce((n, o) => n + (o.inventory || []).length, 0) : null;
   }
   return 0;
 }
@@ -121,4 +139,4 @@ function splitMarket(items, shuffle) {
 }
 
 module.exports = { DUEL_START_ROUND, MAX_ROUNDS, AUTO_WIN_STARS, STAR_POINTS, isDuelRound, starBonus, duelCompare, resolveDuel,
-  INGREDIENT_ORDER, CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scoreRecipe, scorePlayer, splitMarket };
+  INGREDIENT_ORDER, CHEF_VALUES, CHEFS, chefById, chefPoints, sortByTypes, recipeComplete, scoreRecipe, scorePlayer, splitMarket };

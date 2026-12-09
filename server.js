@@ -396,7 +396,7 @@ io.on("connection", socket => {
     broadcast(room);
   });
 
-  socket.on("leaveRoom", () => disconnectPlayer(socket, true));
+  socket.on("leaveRoom", (_payload, ack) => { disconnectPlayer(socket, true); if (typeof ack === "function") ack(); });
   socket.on("disconnect", () => disconnectPlayer(socket, false));
 });
 

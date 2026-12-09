@@ -66,44 +66,44 @@ test("tržnica: svaka skrivena niska <= svaka otkrivena <= svaka skrivena visoka
 });
 
 // --- specijalni kuhari ---
-const { chefPoints, chefById, CHEFS, sortByTypes } = require("../scoring");
+const { chefPoints, chefById, CHEFS, CHEF_VALUES: CV, sortByTypes } = require("../scoring");
 const withChefs = (p, chefs, extra = {}) => ({ ...p, chefs, ...extra });
 const R3 = ["meat","bread","cheese"];
 
 test("ima 11 kuhara sa jedinstvenim id-evima", () => {
   assert.equal(new Set(CHEFS.map(c => c.id)).size, CHEFS.length);
 });
-test("Majstor mrkve: +5 po mrkvi u receptima (ne u inventaru)", () => {
+test("Majstor mrkve: bodovi po mrkvi u receptima (ne u inventaru)", () => {
   const p = withChefs(P([rec(["carrot","bread","cheese"], [it("carrot",1), it("carrot",2), it("bread",1)])], [it("carrot",9)]), ["master-carrot"]);
-  assert.equal(chefPoints(chefById("master-carrot"), p, []), 10);
+  assert.equal(chefPoints(chefById("master-carrot"), p, []), 2 * CV.master);
 });
-test("Perfekcionista: +10 po završenom receptu", () => {
+test("Perfekcionista: bodovi po završenom receptu", () => {
   const done = rec(R3, [it("meat",1), it("bread",1), it("cheese",1)], 1);
   const half = rec(R3, [it("meat",1)], 2);
-  assert.equal(chefPoints(chefById("perfectionist"), P([done, half, { ...done, id: 3 }]), []), 20);
+  assert.equal(chefPoints(chefById("perfectionist"), P([done, half, { ...done, id: 3 }]), []), 2 * CV.perfectionist);
 });
-test("Kockar: +5 po otvorenoj gajbi", () => {
-  assert.equal(chefPoints(chefById("gambler"), { ...P([]), boxesOpened: 3 }, []), 15);
+test("Kockar: bodovi po otvorenoj gajbi", () => {
+  assert.equal(chefPoints(chefById("gambler"), { ...P([]), boxesOpened: 3 }, []), 3 * CV.gambler);
 });
-test("Kralj trojki: +10 po trojci u receptu", () => {
+test("Kralj trojki: bodovi po trojci u receptu", () => {
   const items = [it("meat",1), it("meat",2), it("meat",3), it("bread",1), it("bread",2), it("bread",3)];
-  assert.equal(chefPoints(chefById("triple-king"), P([rec(R3, items)]), []), 20);
+  assert.equal(chefPoints(chefById("triple-king"), P([rec(R3, items)]), []), 2 * CV.triple);
 });
-test("Sakupljač: +15 po vrsti, svih šest = 90", () => {
+test("Sakupljač: bodovi po vrsti, bonus za svih šest", () => {
   const all = ["carrot","bread","cheese","meat","fish","mushroom"].map(t => it(t, 1));
-  assert.equal(chefPoints(chefById("collector"), P([rec(R3, all.slice(0,3)), rec(R3, all.slice(3), 1)]), []), 90);
-  assert.equal(chefPoints(chefById("collector"), P([rec(R3, [it("meat",1), it("meat",2)])]), []), 15);
+  assert.equal(chefPoints(chefById("collector"), P([rec(R3, all.slice(0,3)), rec(R3, all.slice(3), 1)]), []), 6 * CV.collectorPer + CV.collectorAll);
+  assert.equal(chefPoints(chefById("collector"), P([rec(R3, [it("meat",1), it("meat",2)])]), []), CV.collectorPer);
 });
-test("Inspektor: +15 po namirnici u inventaru protivnika; tek na kraju", () => {
+test("Inspektor: bodovi po namirnici u inventaru protivnika; tek na kraju", () => {
   const opp = P([], [it("fish",1), it("fish",2), it("meat",5)]);
-  assert.equal(chefPoints(chefById("inspector"), P([]), [opp]), 45);
+  assert.equal(chefPoints(chefById("inspector"), P([]), [opp]), 3 * CV.inspector);
   assert.equal(chefPoints(chefById("inspector"), P([]), [opp], { final: false }), null);
 });
 test("scorePlayer uključuje bonus kuhara u ukupno", () => {
   const p = withChefs(P([rec(R3, [it("meat",5), it("bread",2), it("cheese",3)])]), ["perfectionist", "master-meat"]);
   const s = scorePlayer(p, []);
-  assert.equal(s.chefBonus, 15);
-  assert.equal(s.total, 10 + 15 + 15);
+  assert.equal(s.chefBonus, CV.perfectionist + CV.masterMeat);
+  assert.equal(s.total, 10 + 15 + CV.perfectionist + CV.masterMeat);
 });
 test("sortByTypes: iste vrste zajedno, unutar vrste od najvrjednije", () => {
   const sorted = sortByTypes([it("fish",1), it("carrot",2), it("fish",9), it("carrot",7), it("fish",4)]);

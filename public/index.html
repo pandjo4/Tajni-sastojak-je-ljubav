@@ -64,7 +64,8 @@
   <!-- LOBI -->
   <section id="lobby-screen" class="screen hidden">
     <header class="bar"><div class="mini-brand">Tajni recept je ljubav</div>
-      <button class="room-chip" id="copy-code" title="Kopiraj kod">Soba <strong id="lobby-code">······</strong><span>kopiraj</span></button></header>
+      <div class="bar-right"><button class="room-chip" id="copy-code" title="Kopiraj kod">Soba <strong id="lobby-code">······</strong><span>kopiraj</span></button>
+        <button id="leave-lobby" class="btn btn-ghost btn-leave" title="Napusti ovu sobu i vrati se na početni ekran">Izađi iz sobe</button></div></header>
     <div class="lobby">
       <div>
         <h2 class="h2">Okupljanje kuhara</h2>
@@ -95,7 +96,7 @@
         <div id="chef-pop" class="chef-pop hidden" role="dialog" aria-label="Tvoji kuhari"></div>
       </div>
       <div class="round-track" id="round-track" aria-label="Runde"></div>
-      <div class="bar-right"><div id="clock" class="clock hidden"><svg viewBox="0 0 44 44"><circle class="clock-bg" cx="22" cy="22" r="19"/><circle id="clock-ring" class="clock-ring" cx="22" cy="22" r="19"/></svg><b id="clock-num">30</b></div><span class="room-code">Soba <b id="game-room-code"></b></span></div>
+      <div class="bar-right"><div id="clock" class="clock hidden"><svg viewBox="0 0 44 44"><circle class="clock-bg" cx="22" cy="22" r="19"/><circle id="clock-ring" class="clock-ring" cx="22" cy="22" r="19"/></svg><b id="clock-num">30</b></div><span class="room-code">Soba <b id="game-room-code"></b></span><button id="leave-game" class="btn btn-ghost btn-leave btn-leave-mini" title="Napusti partiju" aria-label="Napusti partiju">Izađi</button></div>
     </header>
 
     <div class="turn" id="turn"><div><h2 id="phase-title" class="h2s">Pijaca je otvorena</h2><p id="phase-subtitle" class="muted"></p></div><div id="turn-badge" class="turn-badge"></div></div>
@@ -156,7 +157,7 @@
     <li><b>Tajne gajbe.</b> Šest namirnica je otkriveno, četiri su sakrivene. Sakrivene su uvijek dvije najvrjednije i dvije najjeftinije. Ne znaš koja je koja, dok je ne otvoriš.</li>
     <li><b>Složi recepte.</b> Nakon drafta imaš 30 sekundi da namirnice rasporediš u svoja tri recepta.</li>
     <li><b>Bodovi.</b> Svaka namirnica u receptu nosi svoju vrijednost. Završen recept: +15 (tri vrste) ili +20 (četiri vrste). Tri ili više iste vrste u receptu: +15 po vrsti.</li>
-    <li><b>Specijalni kuhari.</b> Na početku svaki igrač dobija 2 tajna kuhara. Njihove sličice stoje u gornjoj traci, dodirni ih da vidiš šta rade. Svaki nosi dodatne bodove, npr. +5 za svaku mrkvu u receptima ili +10 za svaki završen recept. Tuđe kuhare otkrivaš tek na kraju.</li>
+    <li><b>Specijalni kuhari.</b> Na početku svaki igrač dobija 2 tajna kuhara. Njihove sličice stoje u gornjoj traci, dodirni ih da vidiš šta rade. Svaki nosi dodatne bodove, npr. +6 za svaku mrkvu u receptima ili +20 za svaki završen recept. Tuđe kuhare otkrivaš tek na kraju.</li>
     <li class="rule-michelin"><b>Michelinov dvoboj (runde 4, 5 i 6).</b> Ispod recepata dobijaš zonu za dvoboj. Svake od tri runde tajno odabereš jednu namirnicu iz inventara i pritisneš „Zaključaj namirnicu“. Kad runda završi, sve se otkriva istovremeno. Veća vrijednost pobjeđuje, ali <b>1 ruši 10</b>. Pobjednik dobija Michelinovu zvjezdicu: jedna je +25, dvije +50, a <b>tri zvjezdice su automatska pobjeda</b>.</li>
     <li class="rule-michelin"><b>Cijena dvoboja.</b> Namirnica koja uđe u dvoboj troši se zauvijek. Ne vraća se u inventar niti u recepte. Isti iznosi se poništavaju. U trojici zvjezdicu dobija samo onaj ko pobijedi oba protivnika, pa krug u kojem svako pobjeđuje po jednog ne daje ništa. Ko ne postavi namirnicu, gubi taj dvoboj.</li>
     <li><b>Inventar boli.</b> Sve što ti ostane neraspoređeno oduzima bodove jednake vrijednosti. Igra traje šest rundi.</li>
